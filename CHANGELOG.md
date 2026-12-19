@@ -3,6 +3,14 @@
 All granular implementation slices and refactors are tracked here.
 `agents.md` keeps only high-level project state.
 
+## 2026-12-19 (branch: fix/page-notes-skipped-complete)
+
+### Fix: page notes with an empty page no longer re-queue forever (doc 2299 stuck at 17/18)
+- [`pipeline_planner.py`](backend/app/services/pipeline/pipeline_planner.py) counted only `status == "ok"` page notes as done. A page with empty text gets a terminal `skipped` note, so the document never reached `page_count` and Continue Processing offered `page_notes_vision` again after every completed run. `skipped` now counts as done.
+- [`worker_content_tasks.py`](backend/app/services/pipeline/worker_content_tasks.py): the empty-page `continue` ran before the `finally` that advances the checkpoint, so the progress display stopped at N-1/N. The branch now sits inside the `try`.
+- Added `test_evaluate_doc_pipeline_treats_skipped_page_note_as_complete` in [`test_pipeline_similarity_index.py`](backend/tests/test_pipeline_similarity_index.py); it fails without the planner fix.
+- Validation: planner + hierarchical parsing tests **23 passed**. Commit hash: `uncommitted`.
+
 ## 2026-11-27 (branch: test/writeback-job-partial-failure-retry)
 
 ### Test: writeback job partial failure then retry (issue #458)

@@ -301,19 +301,19 @@ def process_page_notes(
             logger.info("Worker cancel requested; stop page notes doc=%s source=%s", doc_id, source)
             return
         text = _page_text_value(page).strip()
-        if not text:
-            upsert_page_note(
-                db,
-                doc_id=doc_id,
-                page=int(page.page),
-                source=source,
-                payload=None,
-                status="skipped",
-                error="empty_page_text",
-                model_name=settings.text_model,
-            )
-            continue
         try:
+            if not text:
+                upsert_page_note(
+                    db,
+                    doc_id=doc_id,
+                    page=int(page.page),
+                    source=source,
+                    payload=None,
+                    status="skipped",
+                    error="empty_page_text",
+                    model_name=settings.text_model,
+                )
+                continue  # inside try so `finally` still advances the checkpoint
             payload = generate_page_notes(
                 settings,
                 page=int(page.page),
