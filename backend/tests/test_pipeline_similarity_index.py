@@ -224,3 +224,34 @@ def test_evaluate_doc_pipeline_marks_similarity_missing_when_embeddings_missing(
     task_names = [str(task.get("task")) for task in result["tasks"]]
     assert "embeddings_paperless" in task_names
     assert "similarity_index" in task_names
+
+
+def test_evaluate_doc_pipeline_treats_skipped_page_note_as_complete() -> None:
+    settings = load_settings()
+    pages = max(int(settings.large_doc_page_threshold), 2)
+    doc = SimpleNamespace(id=13, page_count=pages, content="sample text")
+    cache = _base_cache(doc.id)
+    ts = "2026-12-19T00:00:00+00:00"
+    rows = [(p, "ok", ts, ts) for p in range(1, pages)] + [(pages, "skipped", ts, ts)]
+    cache["page_notes_by_doc_source"] = {(doc.id, "paperless_ocr"): rows}
+    cache["hier_summaries"] = {doc.id: ts}
+    result = evaluate_doc_pipeline(
+        doc=cast("Document", doc),
+        settings=settings,
+        cache=cache,
+        options=PipelineOptions(
+            include_sync=False,
+            include_evidence_index=False,
+            include_vision_ocr=False,
+            include_embeddings=False,
+            include_suggestions_paperless=False,
+            include_suggestions_vision=False,
+            include_page_notes=True,
+            include_summary_hierarchical=True,
+            include_doc_similarity_index=False,
+        ),
+    )
+
+    assert result["large_doc"] is True
+    assert result["needs_page_notes"] is False
+    assert result["needs_summary_hierarchical"] is False
