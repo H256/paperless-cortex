@@ -3,6 +3,16 @@
 All granular implementation slices and refactors are tracked here.
 `agents.md` keeps only high-level project state.
 
+## 2026-12-23 (branch: agent/462-worker-passthrough-refactor)
+
+### Refactor: worker.py pass-through wrappers removed, dispatch inlined (issue #462)
+- Re-lands PR #474 (closed unmerged 2026-11-27; the fix never reached master) after merging current master (`cb0758b`) into the branch — zero file overlap, clean merge.
+- [`worker.py`](backend/app/worker.py): all 16 pass-through wrappers removed; `_process_doc` is now a direct composition of the real service functions (~555 → ~340 lines). No production behavior change.
+- [`worker_dispatch.py`](backend/app/services/pipeline/worker_dispatch.py): imports service functions directly and binds handlers inline.
+- Adversarial-review fixes (commit `b33a9d1`): restored the `page_notes` / `page_notes_vision` producer task types that had fallen through to the full-document fallback; `summary_hierarchical` source no longer hardcoded to `paperless_ocr`.
+- Tests updated to the production dispatch path (`test_worker_runtime.py`, `test_worker_doc_orchestration.py`, `test_worker_suggest_field.py`, `test_worker_vision_suggestions.py`, `test_queue_force_flag.py`, `test_duplicate_detection.py`).
+- Validation on merged branch: backend suite **764 passed, 0 failed**; ruff 2×I001 and mypy 10 errors — all pre-existing on master, in files this change set does not touch. Commit hashes: `cb5b53b`, `7541494`, `b43038a`, `b33a9d1`, merge `5a62217`.
+
 ## 2026-12-19 (branch: fix/page-notes-skipped-complete)
 
 ### Fix: page notes with an empty page no longer re-queue forever (doc 2299 stuck at 17/18)
