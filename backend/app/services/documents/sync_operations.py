@@ -480,6 +480,11 @@ def run_documents_sync(
     state = get_or_create_state(db, "documents")
     mark_running(state, total=None, processed=0)
     db.commit()
+    # The next incremental sync asks for changes since this time. Taken before the first page is
+    # read, so that a document changed during the walk is picked up next time.
+    walk_started_at = datetime.now(UTC).isoformat()
+    # A partial walk (or one that skips existing documents) leaves changes behind.
+    covers_all_changes = not page_only and normalized_page == 1 and not insert_only
 
     try:
         upserted = 0
@@ -540,7 +545,8 @@ def run_documents_sync(
                 break
             normalized_page += 1
 
-        state.last_synced_at = datetime.now(UTC).isoformat()
+        if covers_all_changes:
+            state.last_synced_at = walk_started_at
         state.status = "idle"
         db.commit()
         marked_deleted = 0
@@ -548,22 +554,26 @@ def run_documents_sync(
             timestamp = datetime.now(UTC).isoformat()
             # Diff in Python: `NOT IN (every seen id)` overflows the database's bind
             # parameter limit (~32k) on big libraries.
-            local_ids = {row[0] for row in db.query(Document.id).all()}
-            missing_ids = sorted(local_ids - seen_ids)
-            missing_docs: list[Document] = []
-            for start in range(0, len(missing_ids), 500):
-                chunk = missing_ids[start : start + 500]
-                missing_docs.extend(db.query(Document).filter(Document.id.in_(chunk)).all())
-            confirmed_missing = _revalidate_missing(
-                settings, [doc.id for doc in missing_docs], get_document_for_mark_fn
+            # Documents marked earlier are left out: each candidate costs one request.
+            missing_ids = sorted(
+                int(doc_id)
+                for doc_id, deleted_at in db.query(Document.id, Document.deleted_at)
+                if doc_id not in seen_ids
+                and not str(deleted_at or "").startswith("DELETED in Paperless")
             )
-            for doc in missing_docs:
-                if doc.id not in confirmed_missing:
-                    continue
-                if doc.deleted_at and str(doc.deleted_at).startswith("DELETED in Paperless"):
-                    continue
-                doc.deleted_at = f"DELETED in Paperless (copy kept) @ {timestamp}"
-                marked_deleted += 1
+            confirmed_missing = sorted(
+                _revalidate_missing(settings, missing_ids, get_document_for_mark_fn)
+            )
+            for start in range(0, len(confirmed_missing), 500):
+                chunk = confirmed_missing[start : start + 500]
+                marked_deleted += (
+                    db.query(Document)
+                    .filter(Document.id.in_(chunk))
+                    .update(
+                        {Document.deleted_at: f"DELETED in Paperless (copy kept) @ {timestamp}"},
+                        synchronize_session=False,
+                    )
+                )
             if marked_deleted:
                 db.commit()
         elif mark_missing_allowed:
