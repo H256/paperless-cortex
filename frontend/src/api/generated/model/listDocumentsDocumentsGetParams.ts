@@ -4,6 +4,7 @@
  * Paperless-NGX Cortex API
  * OpenAPI spec version: 0.9.4
  */
+import type { ListDocumentsDocumentsGetAnalysisStatus } from './listDocumentsDocumentsGetAnalysisStatus';
 
 export type ListDocumentsDocumentsGetParams = {
 page?: number;
@@ -18,4 +19,6 @@ include_derived?: boolean;
 include_summary_preview?: boolean;
 review_status?: string;
 issue_date_is_import_date?: boolean;
+analysis_status?: ListDocumentsDocumentsGetAnalysisStatus;
+model?: string | null;
 };
