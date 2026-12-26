@@ -7,6 +7,8 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from typing import TYPE_CHECKING
 
+from sqlalchemy.orm import load_only
+
 from app.config import Settings
 from app.models import Correspondent, Document, DocumentEmbedding, SyncState
 from app.services.pipeline.sync_state import ensure_started, get_or_create_state, mark_running
@@ -289,16 +291,15 @@ def build_embedding_search_response(
     )
     vector = embed_text_fn(settings, q)
     oversample = max(top_k * 6, top_k)
-    raw = search_points_fn(
-        settings,
-        vector,
-        limit=oversample,
-        filter_payload={"must_not": [{"key": "type", "match": {"value": "doc"}}]},
-    )
+    filter_payload: dict[str, object] = {"must_not": [{"key": "type", "match": {"value": "doc"}}]}
+    if source:
+        # Filtering the nearest hits afterwards returns nothing when they are all from the other source.
+        filter_payload["must"] = [{"key": "source", "match": {"value": source}}]
+    raw = search_points_fn(settings, vector, limit=oversample, filter_payload=filter_payload)
     raw_hits = raw.get("result", [])
     hits = raw_hits if isinstance(raw_hits, list) else []
     query_text = (q or "").strip().lower()
-    query_tokens = [token for token in re.findall(r"[a-z0-9]+", query_text) if len(token) >= 2]
+    query_tokens = [token for token in re.findall(r"\w+", query_text) if len(token) >= 2]
     query_token_set = set(query_tokens)
     results: list[dict[str, object]] = []
     for hit in hits:
@@ -360,7 +361,19 @@ def build_embedding_search_response(
         doc_ids = {item.get("doc_id") for item in matches if item.get("doc_id") is not None}
         normalized_doc_ids = [doc_id for doc_id in doc_ids if isinstance(doc_id, int)]
         if normalized_doc_ids:
-            docs = db.query(Document).filter(Document.id.in_(normalized_doc_ids)).all()
+            docs = (
+                db.query(Document)
+                .options(
+                    load_only(
+                        Document.title,
+                        Document.document_date,
+                        Document.created,
+                        Document.correspondent_id,
+                    )
+                )
+                .filter(Document.id.in_(normalized_doc_ids))
+                .all()
+            )
             docs_by_id: dict[int, dict[str, object]] = {
                 doc.id: {
                     "id": doc.id,

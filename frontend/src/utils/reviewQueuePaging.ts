@@ -1,11 +1,8 @@
-import type { ReviewClientFilter, ReviewListRequest, ReviewQueueState } from './reviewQueue'
+import type { ReviewListRequest, ReviewQueueState } from './reviewQueue'
 
 export type ReviewPageRow = {
   id?: number | null
-  has_embeddings?: boolean | null
   has_suggestions?: boolean | null
-  has_vision_pages?: boolean | null
-  analysis_model?: string | null
 }
 
 export type ReviewPageResponse = {
@@ -16,30 +13,6 @@ export type ReviewPageResponse = {
 export type FetchReviewPage = (
   params: ReviewListRequest & { page: number },
 ) => Promise<ReviewPageResponse>
-
-/** Same client-side filtering as the documents list (analysis state and model). */
-export const filterReviewRows = (
-  rows: ReviewPageRow[],
-  filter: ReviewClientFilter,
-): ReviewPageRow[] => {
-  let out = rows
-  if (filter.analysis !== 'all') {
-    const wantAnalyzed = filter.analysis === 'analyzed'
-    out = out.filter(
-      (row) =>
-        Boolean(row.has_embeddings || row.has_suggestions || row.has_vision_pages) === wantAnalyzed,
-    )
-  }
-  const needle = filter.model.trim().toLowerCase()
-  if (needle) {
-    out = out.filter((row) =>
-      String(row.analysis_model || '')
-        .toLowerCase()
-        .includes(needle),
-    )
-  }
-  return out
-}
 
 const MAX_SCAN_PAGES = 10
 
@@ -91,7 +64,7 @@ export const extendReviewQueueNext = async (
   for (let scanned = 0; scanned < MAX_SCAN_PAGES; scanned += 1) {
     const response = await fetchPage({ ...request, page })
     totalPages = totalPagesOf(response, request.page_size)
-    const rows = filterReviewRows(response.results ?? [], state.clientFilter)
+    const rows = response.results ?? []
     const added = freshIds(rows, seen)
     if (added.length) {
       return {
@@ -120,7 +93,7 @@ export const extendReviewQueuePrev = async (
   const seen = new Set(state.ids)
   const page = state.firstPage - 1
   const response = await fetchPage({ ...request, page })
-  const rows = filterReviewRows(response.results ?? [], state.clientFilter)
+  const rows = response.results ?? []
   const added = freshIds(rows, seen)
   return {
     ...state,

@@ -7,6 +7,7 @@ from sqlalchemy import and_, case, func, or_
 from sqlalchemy.orm import load_only, selectinload
 
 from app.models import (
+    PAGE_NOTE_DONE_STATUSES,
     Correspondent,
     Document,
     DocumentEmbedding,
@@ -126,11 +127,19 @@ def _active_document_filter() -> Any:
     )
 
 
+def _local_issue_date() -> Any:
+    """Issue day as shown in the list: the local date, else Paperless' created date."""
+    return func.substr(
+        func.coalesce(func.nullif(Document.document_date, ""), Document.created), 1, 10
+    )
+
+
 def _order_by_for_local_list(ordering: str | None) -> Any:
     """Map a Paperless-style ordering spec onto the local Document columns."""
     field = (ordering or "").lstrip("-")
     desc = (ordering or "").startswith("-")
     column: Any = {
+        "date": _local_issue_date(),
         "id": Document.id,
         "title": Document.title,
         "created": Document.created,
@@ -147,6 +156,10 @@ def _list_no_correspondent_from_local(
     page: int,
     page_size: int,
     ordering: str | None,
+    tags__id: int | None = None,
+    document_date__gte: str | None = None,
+    document_date__lte: str | None = None,
+    q: str | None = None,
 ) -> dict[str, object]:
     """Serve the no-correspondent list from the local mirror.
 
@@ -172,9 +185,26 @@ def _list_no_correspondent_from_local(
         )
         .filter(Document.correspondent_id.is_(None), _active_document_filter())
     )
+    if tags__id is not None:
+        base = base.filter(Document.tags.any(Tag.id == tags__id))
+    if document_date__gte:
+        base = base.filter(_local_issue_date() >= document_date__gte)
+    if document_date__lte:
+        base = base.filter(_local_issue_date() <= document_date__lte)
+    needle = (q or "").strip()
+    searched_id = paperless.parse_document_id_query(needle)
+    if searched_id is not None:
+        base = base.filter(Document.id == searched_id)
+    elif needle:
+        base = base.filter(
+            or_(
+                Document.title.icontains(needle, autoescape=True),
+                Document.content.icontains(needle, autoescape=True),
+            )
+        )
     total = base.count()
     rows = (
-        base.order_by(_order_by_for_local_list(ordering))
+        base.order_by(_order_by_for_local_list(ordering), Document.id.desc())
         .offset((normalized_page - 1) * normalized_size)
         .limit(normalized_size)
         .all()
@@ -222,7 +252,14 @@ def list_documents_from_paperless(
         and db is not None
     ):
         return _list_no_correspondent_from_local(
-            db, page=page, page_size=page_size, ordering=ordering
+            db,
+            page=page,
+            page_size=page_size,
+            ordering=ordering,
+            tags__id=tags__id,
+            document_date__gte=document_date__gte,
+            document_date__lte=document_date__lte,
+            q=q,
         )
 
     if review_status == "all" and not missing_correspondent_only:
@@ -547,89 +584,54 @@ def build_local_document_payload(
 
     preferred_processing_source = "vision_ocr" if settings.enable_vision_ocr else "paperless_ocr"
     expected_embedding_source = "vision" if preferred_processing_source == "vision_ocr" else "paperless"
-    detail_status_row = (
-        db.query(
-            func.max(DocumentEmbedding.embedding_source).label("embedding_source"),
-            func.max(DocumentEmbedding.chunk_count).label("embedding_chunk_count"),
-            func.max(case((DocumentSuggestion.source == "paperless_ocr", 1), else_=0)).label(
-                "has_suggestions_paperless"
-            ),
-            func.max(case((DocumentSuggestion.source == "vision_ocr", 1), else_=0)).label(
-                "has_suggestions_vision"
-            ),
-            func.max(case((DocumentSuggestion.source == "hier_summary", 1), else_=0)).label(
-                "has_hierarchical_summary"
-            ),
-            func.count(
-                func.distinct(
-                    case(
-                        (DocumentPageText.source == "vision_ocr", DocumentPageText.page),
-                        else_=None,
-                    )
-                )
-            ).label("vision_done_pages"),
-            func.count(
-                func.distinct(
-                    case(
-                        (
-                            and_(
-                                DocumentPageNote.source == "paperless_ocr",
-                                DocumentPageNote.status == "ok",
-                            ),
-                            DocumentPageNote.page,
-                        ),
-                        else_=None,
-                    )
-                )
-            ).label("page_notes_paperless_done"),
-            func.count(
-                func.distinct(
-                    case(
-                        (
-                            and_(
-                                DocumentPageNote.source == "vision_ocr",
-                                DocumentPageNote.status == "ok",
-                            ),
-                            DocumentPageNote.page,
-                        ),
-                        else_=None,
-                    )
-                )
-            ).label("page_notes_vision_done"),
-            func.max(SuggestionAudit.created_at).label("reviewed_at"),
-        )
-        .select_from(Document)
-        .outerjoin(DocumentEmbedding, DocumentEmbedding.doc_id == Document.id)
-        .outerjoin(DocumentSuggestion, DocumentSuggestion.doc_id == Document.id)
-        .outerjoin(DocumentPageText, DocumentPageText.doc_id == Document.id)
-        .outerjoin(DocumentPageNote, DocumentPageNote.doc_id == Document.id)
-        .outerjoin(
-            SuggestionAudit,
-            and_(
-                SuggestionAudit.doc_id == Document.id,
-                reviewed_audit_filter(),
-            ),
-        )
-        .filter(Document.id == doc_id)
-        .one()
+    # One query per relation: joining them multiplies the rows (pages x notes x audits).
+    embedding_row = (
+        db.query(DocumentEmbedding.embedding_source, DocumentEmbedding.chunk_count)
+        .filter(DocumentEmbedding.doc_id == doc_id)
+        .one_or_none()
     )
-    embedding_source = detail_status_row.embedding_source
-    embedding_chunk_count = int(detail_status_row.embedding_chunk_count or 0)
+    suggestion_sources = {
+        str(row.source)
+        for row in db.query(DocumentSuggestion.source).filter(DocumentSuggestion.doc_id == doc_id)
+    }
+    vision_done_pages = (
+        db.query(func.count(func.distinct(DocumentPageText.page)))
+        .filter(DocumentPageText.doc_id == doc_id, DocumentPageText.source == "vision_ocr")
+        .scalar()
+        or 0
+    )
+    page_notes_done = {
+        str(source): int(pages)
+        for source, pages in db.query(
+            DocumentPageNote.source, func.count(func.distinct(DocumentPageNote.page))
+        )
+        .filter(
+            DocumentPageNote.doc_id == doc_id,
+            DocumentPageNote.status.in_(PAGE_NOTE_DONE_STATUSES),
+        )
+        .group_by(DocumentPageNote.source)
+    }
+    reviewed_at_raw = (
+        db.query(func.max(SuggestionAudit.created_at))
+        .filter(SuggestionAudit.doc_id == doc_id, reviewed_audit_filter())
+        .scalar()
+    )
+    embedding_source = embedding_row.embedding_source if embedding_row else None
+    embedding_chunk_count = int(embedding_row.chunk_count or 0) if embedding_row else 0
     has_embeddings = embedding_source is not None
     has_embedding_for_preferred_source = bool(
         has_embeddings
         and embedding_chunk_count > 0
         and embedding_source in {expected_embedding_source, "both"}
     )
-    has_suggestions_paperless = bool(detail_status_row.has_suggestions_paperless)
-    has_suggestions_vision = bool(detail_status_row.has_suggestions_vision)
-    has_hierarchical_summary = bool(detail_status_row.has_hierarchical_summary)
+    has_suggestions_paperless = "paperless_ocr" in suggestion_sources
+    has_suggestions_vision = "vision_ocr" in suggestion_sources
+    has_hierarchical_summary = "hier_summary" in suggestion_sources
     expected_pages = int(doc.page_count or 0) if int(doc.page_count or 0) > 0 else None
-    vision_done_pages = int(detail_status_row.vision_done_pages or 0)
     has_vision_pages = vision_done_pages > 0
     has_complete_vision_pages = vision_done_pages >= expected_pages if expected_pages else has_vision_pages
-    page_notes_paperless_done = int(detail_status_row.page_notes_paperless_done or 0)
-    page_notes_vision_done = int(detail_status_row.page_notes_vision_done or 0)
+    page_notes_paperless_done = page_notes_done.get("paperless_ocr", 0)
+    page_notes_vision_done = page_notes_done.get("vision_ocr", 0)
     has_page_notes_paperless = page_notes_paperless_done > 0
     has_page_notes_vision = page_notes_vision_done > 0
     has_complete_page_notes_paperless = (
@@ -690,7 +692,6 @@ def build_local_document_payload(
         local_modified=doc.modified,
         remote_modified=str(remote_modified_raw) if remote_modified_raw else None,
     )
-    reviewed_at_raw = detail_status_row.reviewed_at
     review_status = derive_review_status(
         local_overrides=local_overrides,
         reviewed_at=reviewed_at_raw,
