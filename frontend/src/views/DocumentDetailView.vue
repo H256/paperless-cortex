@@ -644,8 +644,8 @@ const loadPageTextsForDoc = async (priority = false) => {
 
 const loadContentQualityForDoc = async (priority = false) => {
   if (!hasValidDocId.value) return
-  await loadContentQuality(docId.value, priority)
-  await loadOcrScores(docId.value, priority)
+  const id = docId.value
+  await Promise.all([loadContentQuality(id, priority), loadOcrScores(id, priority)])
 }
 
 const loadSuggestionsForDoc = async () => {
@@ -827,14 +827,17 @@ const reloadAll = async () => {
   }
   reloadingAll.value = true
   try {
-    await load()
-    await loadMetaForDoc()
-    await loadContentQualityForDoc()
-    await loadPageTextsForDoc()
-    await loadSuggestionsForDoc()
     resetSimilarity()
-    await loadPipelineStatus()
-    await loadPipelineFanout()
+    // The document comes first (it resets the parts below), the rest is independent.
+    await load()
+    await Promise.allSettled([
+      loadMetaForDoc(),
+      loadContentQualityForDoc(),
+      loadPageTextsForDoc(),
+      loadSuggestionsForDoc(),
+      loadPipelineStatus(),
+      loadPipelineFanout(),
+    ])
   } finally {
     reloadingAll.value = false
   }

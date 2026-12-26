@@ -89,17 +89,25 @@ export const useDocumentDetailCoreData = () => {
     ocrComparison.value = { agreement: null, recommendedSource: null, reason: null }
   }
 
+  // Going through documents quickly: a late response must not end up in the next document.
+  let activeId: number | null = null
+  const isOutdated = (id: number) => activeId !== null && activeId !== id
+
   const loadDocument = async (id: number) => {
+    activeId = id
     loading.value = true
     try {
       const data = await loadDocumentMutation.mutateAsync(id)
+      if (isOutdated(id)) return
       if (data?.status === 'missing') {
         syncing.value = true
         try {
           await syncDocument(id, { embed: false, force_embed: false, priority: false })
           const synced = await loadDocumentMutation.mutateAsync(id)
+          if (isOutdated(id)) return
           document.value = synced?.status === 'missing' ? null : synced
         } catch {
+          if (isOutdated(id)) return
           document.value = null
         } finally {
           syncing.value = false
@@ -109,7 +117,7 @@ export const useDocumentDetailCoreData = () => {
       }
       resetDerivedState()
     } finally {
-      loading.value = false
+      if (!isOutdated(id)) loading.value = false
     }
   }
 
@@ -125,13 +133,15 @@ export const useDocumentDetailCoreData = () => {
     pageTextsError.value = ''
     try {
       const data = await loadPageTextsMutation.mutateAsync({ id, priority })
+      if (isOutdated(id)) return
       pageTexts.value = data.pages ?? []
       pageTextsVisionProgress.value = data.vision_progress ?? null
     } catch (err: unknown) {
+      if (isOutdated(id)) return
       pageTextsError.value = errorMessage(err, 'Failed to load page texts')
       pageTextsVisionProgress.value = null
     } finally {
-      pageTextsLoading.value = false
+      if (!isOutdated(id)) pageTextsLoading.value = false
     }
   }
 
@@ -140,11 +150,13 @@ export const useDocumentDetailCoreData = () => {
     contentQualityError.value = ''
     try {
       const data = await loadContentQualityMutation.mutateAsync({ id, priority })
+      if (isOutdated(id)) return
       contentQuality.value = data.quality ?? null
     } catch (err: unknown) {
+      if (isOutdated(id)) return
       contentQualityError.value = errorMessage(err, 'Failed to load text quality')
     } finally {
-      contentQualityLoading.value = false
+      if (!isOutdated(id)) contentQualityLoading.value = false
     }
   }
 
@@ -153,6 +165,7 @@ export const useDocumentDetailCoreData = () => {
     ocrScoresError.value = ''
     try {
       const data = await loadOcrScoresMutation.mutateAsync({ id, refresh })
+      if (isOutdated(id)) return
       ocrScores.value = data.scores ?? []
       ocrComparison.value = {
         agreement: data.agreement ?? null,
@@ -160,9 +173,10 @@ export const useDocumentDetailCoreData = () => {
         reason: data.recommendation_reason ?? null,
       }
     } catch (err: unknown) {
+      if (isOutdated(id)) return
       ocrScoresError.value = errorMessage(err, 'Failed to load OCR scores')
     } finally {
-      ocrScoresLoading.value = false
+      if (!isOutdated(id)) ocrScoresLoading.value = false
     }
   }
 
