@@ -568,10 +568,10 @@ describe('DocumentSuggestionsSection picking from the comparison table', () => {
     await wrapper.get('[data-testid="tag-similar_docs-Neu"]').trigger('click')
 
     await wrapper.get('[data-testid="apply-selected"]').trigger('click')
-    const item = (wrapper.emitted('applySelected')?.[0]?.[0] as Array<{
-      field: string
-      value: string[]
-    }>)[0]
+    const items = wrapper.emitted('applySelected')?.[0]?.[0] as
+      | Array<{ field: string; value: string[] }>
+      | undefined
+    const item = items?.[0]
     expect(item?.field).toBe('tags')
     expect([...(item?.value ?? [])].sort()).toEqual(['2026', 'Internet', 'Neu', 'Rechnung'])
     wrapper.unmount()

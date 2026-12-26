@@ -7,8 +7,8 @@ build, so a route change that skips the manual
 The new backend-ci step regenerates the spec and fails on ``git diff``; these
 tests pin both halves of that contract:
 
-* ``test_backend_ci_has_openapi_drift_gate`` — the CI workflow (and its
-  ``.gitea`` mirror) actually contains the regenerate-and-diff step, so a
+* ``test_backend_ci_has_openapi_drift_gate`` — the CI workflows for GitHub and
+  Forgejo actually contain the regenerate-and-diff step, so a
   future edit that drops it is caught.
 * ``test_committed_openapi_spec_matches_routes`` — the committed
   ``openapi.json`` is byte-identical to what the app currently produces
@@ -24,12 +24,12 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 GITHUB_CI = REPO_ROOT / ".github" / "workflows" / "backend-ci.yml"
-GITEA_CI = REPO_ROOT / ".gitea" / "workflows" / "backend-ci.yml"
+FORGEJO_CI = REPO_ROOT / ".forgejo" / "workflows" / "backend.yml"
 OPENAPI_PATH = REPO_ROOT / "backend" / "openapi.json"
 
 
 def test_backend_ci_has_openapi_drift_gate() -> None:
-    for path in (GITHUB_CI, GITEA_CI):
+    for path in (GITHUB_CI, FORGEJO_CI):
         assert path.exists(), f"missing workflow: {path}"
         text = path.read_text(encoding="utf-8")
         # The gate must both regenerate the spec and fail on any diff.

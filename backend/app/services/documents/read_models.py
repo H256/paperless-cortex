@@ -333,8 +333,9 @@ def apply_derived_fields_and_review_status(
     # issue one request per document.
     for doc in results:
         raw_id = doc.get("id")
-        if isinstance(raw_id, int | str) and isinstance(doc.get("notes"), list):
-            remote_notes_by_doc[int(raw_id)] = doc["notes"]
+        inline_notes = doc.get("notes")
+        if isinstance(raw_id, int | str) and isinstance(inline_notes, list):
+            remote_notes_by_doc[int(raw_id)] = inline_notes
     fetch_ids = [doc_id for doc_id in cached_doc_ids if doc_id not in remote_notes_by_doc]
     if fetch_ids:
         try:

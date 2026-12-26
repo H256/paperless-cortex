@@ -3,6 +3,13 @@
 All granular implementation slices and refactors are tracked here.
 `agents.md` keeps only high-level project state.
 
+## 2026-12-26 (branch: fix/ci-split-github-forgejo)
+
+### CI: separate workflows for Forgejo and GitHub, checks on master are green again (issue #489)
+- No Forgejo run was ever picked up: the mirrored workflows asked for `ubuntu-latest`, our runners carry the label `docker`. [`.forgejo/workflows`](.forgejo/workflows) replaces the mirror in `.gitea/workflows`; the sync script, its test and its pre-commit hook are gone. `.github/workflows` is unchanged.
+- On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
+- Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
+
 ## 2026-12-19 (branch: fix/page-notes-skipped-complete)
 
 ### Fix: page notes with an empty page no longer re-queue forever (doc 2299 stuck at 17/18)
