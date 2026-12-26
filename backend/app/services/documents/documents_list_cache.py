@@ -19,6 +19,8 @@ DocumentsPageKey = tuple[
     bool,
     str,
     bool,
+    str,
+    str,
 ]
 
 _CACHE_TTL_SECONDS = 15

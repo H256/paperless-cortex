@@ -7,6 +7,7 @@
 import type { ChatHistoryItem } from './chatHistoryItem';
 
 export interface ChatRequest {
+  /** @maxLength 4000 */
   question: string;
   top_k?: number;
   source?: string | null;
