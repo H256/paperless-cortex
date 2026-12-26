@@ -10,6 +10,14 @@ All granular implementation slices and refactors are tracked here.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
 
+## 2026-12-26 (branch: fix/detail-loading-and-meta)
+
+### Fix: all tag and correspondent names, faster detail view without mixed-up documents (issue #487)
+- [`documents.ts`](frontend/src/services/documents.ts): `getTags` and `getCorrespondents` read every page. Entries beyond the first 200 were shown as ids and missing in the filters.
+- [`DocumentDetailView.vue`](frontend/src/views/DocumentDetailView.vue): after the document itself, the independent parts load at the same time instead of one after the other.
+- Late responses of the previously opened document are ignored (document, page texts, text quality, OCR scores, suggestions).
+- Tests: `documents.test.ts`, `useDocumentDetailData.test.ts`.
+
 ## 2026-12-19 (branch: fix/page-notes-skipped-complete)
 
 ### Fix: page notes with an empty page no longer re-queue forever (doc 2299 stuck at 17/18)
