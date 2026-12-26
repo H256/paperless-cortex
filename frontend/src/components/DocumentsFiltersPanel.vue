@@ -54,7 +54,7 @@
             ref="searchInputRef"
             v-model="searchQueryModel"
             type="text"
-            placeholder="ID, title, content..."
+            placeholder="Title, content or #ID"
             class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 pr-8 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
           <button

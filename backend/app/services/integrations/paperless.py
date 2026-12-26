@@ -3,10 +3,12 @@ from __future__ import annotations
 import atexit
 import json
 import os
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
+from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -154,6 +156,31 @@ def client(settings: Settings) -> Iterator[httpx.Client]:
     yield _shared_client(settings)
 
 
+def parse_document_id_query(q: str | None) -> int | None:
+    """Return the id of a ``#123`` search. A bare number stays a text search (years, amounts)."""
+    match = re.fullmatch(r"#(\d{1,18})", (q or "").strip())
+    return int(match.group(1)) if match else None
+
+
+def _paperless_ordering(ordering: str) -> str:
+    """Paperless calls the issue date ``created`` and ignores unknown ordering fields."""
+    prefix = "-" if ordering.startswith("-") else ""
+    field = ordering.removeprefix("-")
+    return f"{prefix}created" if field in {"date", "document_date"} else ordering
+
+
+def _shift_iso_date(value: str, *, days: int) -> str:
+    """Move an ISO date so that inclusive bounds can use Paperless' exclusive filters.
+
+    ``created__date__gte/lte`` only exist in newer versions, ``gt/lt`` in all of them.
+    An unreadable value is passed on so that Paperless rejects it.
+    """
+    try:
+        return (date.fromisoformat(value) + timedelta(days=days)).isoformat()
+    except (ValueError, OverflowError):
+        return value
+
+
 def list_documents(
     settings: Settings,
     page: int = 1,
@@ -168,19 +195,23 @@ def list_documents(
 ) -> dict[str, Any]:
     params: dict[str, Any] = {"page": page, "page_size": page_size}
     if ordering:
-        params["ordering"] = ordering
+        params["ordering"] = _paperless_ordering(ordering)
     if correspondent__id is not None:
         params["correspondent__id"] = correspondent__id
     if tags__id is not None:
         params["tags__id"] = tags__id
     if document_date__gte:
-        params["document_date__gte"] = document_date__gte
+        params["created__date__gt"] = _shift_iso_date(document_date__gte, days=-1)
     if document_date__lte:
-        params["document_date__lte"] = document_date__lte
+        params["created__date__lt"] = _shift_iso_date(document_date__lte, days=1)
     if modified__gte:
         params["modified__gte"] = modified__gte
-    if q:
-        params["q"] = q
+    needle = (q or "").strip()
+    doc_id = parse_document_id_query(needle)
+    if doc_id is not None:
+        params["id"] = doc_id
+    elif needle:
+        params["title_content"] = needle
     with client(settings) as http:
         response = http.get("/documents/", params=params)
         response.raise_for_status()

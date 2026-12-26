@@ -10,6 +10,13 @@ All granular implementation slices and refactors are tracked here.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
 
+## 2026-12-26 (branch: fix/documents-list-filters)
+
+### Fix: document search, date range and date sorting reach Paperless (issue #477)
+- [`paperless.py`](backend/app/services/integrations/paperless.py): Paperless ignores unknown parameters without an error, so `q`, `document_date__gte/lte` and `ordering=date` never had an effect. They are now sent as `title_content`, `created__date__gt/lt` (shifted by one day, available in old and new versions) and `created`. `#123` searches by id.
+- [`read_models.py`](backend/app/services/documents/read_models.py): the local "No correspondent" list applies tag, date range, search and date sorting instead of dropping them.
+- Tests: `test_documents_list_filters.py`.
+
 ## 2026-12-19 (branch: fix/page-notes-skipped-complete)
 
 ### Fix: page notes with an empty page no longer re-queue forever (doc 2299 stuck at 17/18)
