@@ -3,6 +3,20 @@
 All granular implementation slices and refactors are tracked here.
 `agents.md` keeps only high-level project state.
 
+## 2026-12-26 (branch: agent/release-0.9.5)
+
+### Release 0.9.5
+- Version `0.9.4` -> `0.9.5` via `scripts/bump_version.py patch`, with lock files, `backend/openapi.json` and the generated API client.
+- Highlights since 0.9.4:
+  - Document list: search, date range, date sorting, analysis state and model filter work on the whole library (#477, #480, #481).
+  - Chat answers appear while they are generated (#479); the app stays usable with many open tabs (#501).
+  - Detail view: fast status query, sharp PDF, long titles wrap, stored suggestions load without the vector store (#478, #486, #487, #502, #503).
+  - Sync keeps changes made while it runs (#484); the API starts without waiting for Paperless (#485).
+  - Writeback: stale previews and stuck jobs are handled (#449, #457).
+  - Separate CI for Forgejo and GitHub (#489, #505).
+- Database: two new migrations since 0.9.4, `c3e5a7b9d1f2` (document duplicate pairs) and `d4f6b8a0c2e3` (`writeback_jobs.preview_fingerprint_json`). The Docker container runs them at startup.
+- Validation: **782** backend and **265** frontend tests, ruff, mypy, oxlint and build clean.
+
 ## 2026-12-23 (branch: agent/462-worker-passthrough-refactor)
 
 ### Refactor: worker.py pass-through wrappers removed, dispatch inlined (issue #462)
