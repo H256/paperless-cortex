@@ -10,6 +10,14 @@ All granular implementation slices and refactors are tracked here.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
 
+## 2026-12-26 (branch: fix/sync-watermark-and-deleted)
+
+### Fix: document sync no longer misses changes or re-checks deleted documents (issue #484)
+- [`sync_operations.py`](backend/app/services/documents/sync_operations.py): `last_synced_at` is the start of the walk instead of its end, so a document changed during the sync is picked up by the next incremental run.
+- `page_only`, a start page above 1 and `insert_only` (used by "Continue processing") do not move `last_synced_at` any more: they leave changes to existing documents behind.
+- `mark_missing` asks Paperless only about documents that are not marked as deleted yet, and no longer loads their OCR text.
+- Tests: `test_sync_watermark.py`.
+
 ## 2026-12-19 (branch: fix/page-notes-skipped-complete)
 
 ### Fix: page notes with an empty page no longer re-queue forever (doc 2299 stuck at 17/18)
