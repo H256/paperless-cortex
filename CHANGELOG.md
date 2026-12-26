@@ -3,6 +3,11 @@
 All granular implementation slices and refactors are tracked here.
 `agents.md` keeps only high-level project state.
 
+## 2026-12-26 (branch: fix/github-e2e-postgres)
+
+### Fix: GitHub E2E job uses Postgres (issue #505)
+- [`frontend-ci.yml`](.github/workflows/frontend-ci.yml): `e2e-backend-smoke` ran the migrations on SQLite, which they do not support. It now starts Postgres 16, as in `docker-compose.full.yml`.
+
 ## 2026-12-26 (branch: fix/ci-split-github-forgejo)
 
 ### CI: separate workflows for Forgejo and GitHub, checks on master are green again (issue #489)
