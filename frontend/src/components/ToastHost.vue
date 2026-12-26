@@ -1,5 +1,9 @@
 <template>
-  <div class="fixed inset-x-4 top-4 z-50 flex flex-col gap-2 sm:left-auto sm:right-4 sm:w-full sm:max-w-sm">
+  <div
+    role="status"
+    aria-live="polite"
+    class="fixed inset-x-4 top-4 z-50 flex flex-col gap-2 sm:left-auto sm:right-4 sm:w-full sm:max-w-sm"
+  >
     <Toast
       v-for="toast in toasts"
       :key="toast.id"

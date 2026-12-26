@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, load_only, selectinload
 
 from app.api_models import SimilarDocumentsResponse, SimilarMetadata, SimilarMetadataResponse
 from app.db import get_db
@@ -34,12 +34,20 @@ def _build_document_summary_payload(
     if not doc_ids:
         return {}
     try:
-        remote_docs_by_id = paperless.get_documents_cached(settings, doc_ids)
+        remote_docs_by_id = paperless.get_documents_cached(settings, doc_ids, skip_not_found=True)
     except (RuntimeError, httpx.HTTPError):
         remote_docs_by_id = {}
     docs = (
         db.query(Document)
         .options(
+            load_only(
+                Document.title,
+                Document.document_date,
+                Document.created,
+                Document.modified,
+                Document.correspondent_id,
+                Document.document_type_id,
+            ),
             selectinload(Document.tags).load_only(Tag.id),
             selectinload(Document.correspondent).load_only(Correspondent.name),
         )

@@ -245,7 +245,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DocumentDetailHeader from '../components/DocumentDetailHeader.vue'
 import DocumentMetadataSection from '../components/DocumentMetadataSection.vue'
@@ -258,7 +258,6 @@ import DocumentPagesSection from '../components/DocumentPagesSection.vue'
 import DocumentOperationsSection from '../components/DocumentOperationsSection.vue'
 import WritebackConflictModal from '../components/WritebackConflictModal.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
-import PdfViewer from '../components/PdfViewer.vue'
 import { useToastStore } from '../stores/toastStore'
 import { useDocumentPipeline } from '../composables/useDocumentPipeline'
 import { useDocumentOperations } from '../composables/useDocumentOperations'
@@ -297,6 +296,11 @@ import {
   toDateTime,
   toTitle,
 } from '../utils/documentDetail'
+
+// pdf.js is by far the largest part of this page; the metadata does not have to wait for it.
+const PdfViewer = defineAsyncComponent(() =>
+  import('../components/PdfViewer.vue').then((module) => module.default),
+)
 
 const route = useRoute()
 const router = useRouter()
@@ -640,8 +644,8 @@ const loadPageTextsForDoc = async (priority = false) => {
 
 const loadContentQualityForDoc = async (priority = false) => {
   if (!hasValidDocId.value) return
-  await loadContentQuality(docId.value, priority)
-  await loadOcrScores(docId.value, priority)
+  const id = docId.value
+  await Promise.all([loadContentQuality(id, priority), loadOcrScores(id, priority)])
 }
 
 const loadSuggestionsForDoc = async () => {
@@ -823,14 +827,17 @@ const reloadAll = async () => {
   }
   reloadingAll.value = true
   try {
-    await load()
-    await loadMetaForDoc()
-    await loadContentQualityForDoc()
-    await loadPageTextsForDoc()
-    await loadSuggestionsForDoc()
     resetSimilarity()
-    await loadPipelineStatus()
-    await loadPipelineFanout()
+    // The document comes first (it resets the parts below), the rest is independent.
+    await load()
+    await Promise.allSettled([
+      loadMetaForDoc(),
+      loadContentQualityForDoc(),
+      loadPageTextsForDoc(),
+      loadSuggestionsForDoc(),
+      loadPipelineStatus(),
+      loadPipelineFanout(),
+    ])
   } finally {
     reloadingAll.value = false
   }

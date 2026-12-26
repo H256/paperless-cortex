@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -11,6 +12,7 @@ import httpx
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
@@ -182,13 +184,31 @@ async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
             logging.WARNING,
             "API_TOKEN is not set: /api is open, including provider settings endpoints",
         )
-    _run_startup_sync()
+    # In the background: a slow or unreachable Paperless must not keep the API from answering.
+    threading.Thread(target=_run_startup_sync, name="startup-sync", daemon=True).start()
     yield
 
 
 configure_logging(SETTINGS, service="api")
 app = FastAPI(title="Paperless-NGX Cortex API", version=API_VERSION, lifespan=_app_lifespan)
 
+
+
+class TextGZipMiddleware(GZipMiddleware):
+    """Compress JSON and the frontend files.
+
+    PDFs are compressed already and would only block the event loop. Event streams are left
+    alone by Starlette itself, so status updates and chat tokens are not held back.
+    """
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] == "http" and scope["path"].endswith("/pdf"):
+            await self.app(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)
+
+
+app.add_middleware(TextGZipMiddleware, minimum_size=1024, compresslevel=5)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
