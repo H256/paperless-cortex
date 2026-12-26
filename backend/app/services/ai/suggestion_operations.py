@@ -3,8 +3,6 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy.exc import SQLAlchemyError
-
 from app.models import DocumentPageText, DocumentSuggestion
 from app.services.ai.correspondent_rules import compute_learned_rules
 from app.services.ai.page_selection import parse_page_spec, select_page_text
@@ -109,7 +107,9 @@ def append_similar_docs_metadata(
         score_by_doc = {int(item["doc_id"]): float(item.get("score") or 0.0) for item in filtered}
         metadata = aggregate_similar_metadata(db, doc_ids=doc_ids, score_by_doc=score_by_doc)
         suggestions_by_source["similar_docs"] = metadata
-    except (ImportError, RuntimeError, SQLAlchemyError, ValueError, TypeError) as exc:
+    # Similar documents only add to the stored suggestions: no vector store error (httpx for
+    # Qdrant, its own classes for Weaviate) may hide those.
+    except Exception as exc:
         logger.warning("Similar metadata failed doc=%s err=%s", doc_id, exc)
 
 

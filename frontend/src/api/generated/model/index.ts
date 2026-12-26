@@ -93,6 +93,7 @@ export * from './hTTPValidationError';
 export * from './ingestDocumentsEmbeddingsIngestDocsPostParams';
 export * from './ingestEmbeddingsEmbeddingsIngestPostParams';
 export * from './listCorrespondentsCorrespondentsGetParams';
+export * from './listDocumentsDocumentsGetAnalysisStatus';
 export * from './listDocumentsDocumentsGetParams';
 export * from './listTagsTagsGetParams';
 export * from './listWritebackJobsWritebackJobsGetParams';

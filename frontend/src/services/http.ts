@@ -31,6 +31,9 @@ export const extractErrorCode = (value: unknown): string | undefined => {
   return typeof code === 'string' ? code : undefined
 }
 
+/** An error page that is not JSON, e.g. from a reverse proxy while the backend restarts. */
+export const UNREADABLE_RESPONSE = 'The server gave no usable answer. Please try again in a moment.'
+
 const RETRYABLE_METHODS = new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS'])
 const RETRYABLE_STATUS = new Set([409, 503])
 
@@ -81,7 +84,12 @@ export const requestJson = async <T>(input: string, init: RequestOptions = {}): 
     }
 
     const body = await response.text()
-    const parsed = body ? (JSON.parse(body) as Record<string, unknown>) : {}
+    let parsed: Record<string, unknown> = {}
+    try {
+      if (body) parsed = JSON.parse(body) as Record<string, unknown>
+    } catch {
+      if (response.ok) throw new ApiError(UNREADABLE_RESPONSE, response.status)
+    }
 
     if (response.ok) {
       return parsed as T
