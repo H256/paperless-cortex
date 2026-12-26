@@ -10,6 +10,14 @@ All granular implementation slices and refactors are tracked here.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
 
+## 2026-12-26 (branch: fix/chat-streaming-display)
+
+### Fix: chat shows the answer while it is written and names stream errors (issue #479)
+- [`useChatSession.ts`](frontend/src/composables/useChatSession.ts): tokens were appended to the plain object instead of the reactive entry, so nothing was rendered until the end. The same applied to the follow-up loading and error states.
+- [`chatStream.ts`](frontend/src/services/chatStream.ts): `event: error` from the backend is shown. Partial text stays visible, marked as incomplete.
+- Questions without an answer (stopped, failed) are no longer sent as history.
+- Tests: three in `useChatSession.test.ts`, one in `chatStream.test.ts`.
+
 ## 2026-12-19 (branch: fix/page-notes-skipped-complete)
 
 ### Fix: page notes with an empty page no longer re-queue forever (doc 2299 stuck at 17/18)
