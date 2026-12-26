@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick, reactive, ref } from 'vue'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -324,6 +324,7 @@ describe('DocumentDetailView', () => {
 
     await Promise.resolve()
 
+    await flushPromises() // the PDF viewer is loaded on demand
     const pdf = wrapper.get('[data-test="pdf-viewer"]')
     expect(pdf.attributes('data-page')).toBe('3')
     expect(pdf.attributes('data-highlight-count')).toBe('1')
@@ -350,6 +351,7 @@ describe('DocumentDetailView', () => {
 
     await Promise.resolve()
     expect(router.replace).toHaveBeenCalledWith({ query: { tab: 'pages', keep: '1' } })
+    await flushPromises() // the PDF viewer is loaded on demand
     expect(wrapper.find('[data-test="pdf-viewer"]').exists()).toBe(true)
   })
 
@@ -374,6 +376,7 @@ describe('DocumentDetailView', () => {
 
     await Promise.resolve()
     vi.clearAllMocks()
+    await flushPromises() // the PDF viewer is loaded on demand
     await wrapper.get('[data-test="pdf-next"]').trigger('click')
     await nextTick()
     expect(router.replace).toHaveBeenCalledWith({ query: { tab: 'pages', page: '8', keep: '1' } })
@@ -440,6 +443,7 @@ describe('DocumentDetailView', () => {
     })
 
     vi.clearAllMocks()
+    await flushPromises() // the PDF viewer is loaded on demand
     await wrapper.get('[data-test="pdf-next"]').trigger('click')
     await nextTick()
     expect(router.replace).toHaveBeenCalledWith({
@@ -478,6 +482,7 @@ describe('DocumentDetailView', () => {
 
     const layout = () => wrapper.get('[data-testid="detail-layout"]').classes().join(' ')
     expect(layout()).toContain('xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')
+    await flushPromises() // the PDF viewer is loaded on demand
     expect(wrapper.get('[data-testid="detail-pdf"]').classes().join(' ')).toContain('xl:sticky')
 
     await wrapper.get('[data-testid="split-view-toggle"]').setValue(false)
@@ -540,6 +545,7 @@ describe('DocumentDetailView', () => {
     await wrapper.get('[data-test="jump"]').trigger('click')
     await nextTick()
 
+    await flushPromises() // the PDF viewer is loaded on demand
     expect(wrapper.get('[data-test="pdf-viewer"]').attributes('data-page')).toBe('3')
     wrapper.unmount()
   })
