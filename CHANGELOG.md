@@ -10,6 +10,14 @@ All granular implementation slices and refactors are tracked here.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
 
+## 2026-12-26 (branch: fix/dialog-and-navigation-a11y)
+
+### Fix: keyboard and screen reader support for dialogs, page titles, page for unknown addresses (issue #488)
+- [`useDialog.ts`](frontend/src/composables/useDialog.ts): the three dialogs (confirm, choice, writeback conflicts) take the focus, keep Tab inside, close with Escape and give the focus back. They are announced as modal dialogs with their title.
+- [`ToastHost.vue`](frontend/src/components/ToastHost.vue): notifications are announced by screen readers.
+- [`router.ts`](frontend/src/router.ts): every page has its own browser tab title, documents including their id. Unknown addresses show "Page not found" instead of an empty page.
+- Tests: `dialogs.test.ts`, `router.test.ts`.
+
 ## 2026-12-26 (branch: fix/detail-loading-and-meta)
 
 ### Fix: all tag and correspondent names, faster detail view without mixed-up documents (issue #487)
