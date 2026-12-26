@@ -22,6 +22,16 @@ export type ChatStreamDone = {
   truncated?: boolean
 }
 
+const parseStreamError = (data: string): string => {
+  try {
+    const { error } = JSON.parse(data) as { error?: unknown }
+    if (typeof error === 'string' && error.trim()) return error
+  } catch {
+    // fall through to the generic message
+  }
+  return 'Chat stream failed'
+}
+
 export const streamChat = async (
   payload: ChatRequest,
   onToken: (token: string) => void,
@@ -79,6 +89,9 @@ export const streamChat = async (
         } catch {
           onDone({ answer: '', citations: [] })
         }
+      } else if (evt.event === 'error') {
+        onError(parseStreamError(evt.data))
+        return
       } else if (evt.data) {
         try {
           const data = JSON.parse(evt.data) as { token?: string }
