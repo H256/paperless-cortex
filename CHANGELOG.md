@@ -10,6 +10,13 @@ All granular implementation slices and refactors are tracked here.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
 
+## 2026-12-26 (branch: fix/pdf-viewer)
+
+### Fix: PDF viewer is sharp on HiDPI screens, frees memory and loads separately (issue #486)
+- [`PdfViewer.vue`](frontend/src/components/PdfViewer.vue): draws in device pixels (at most 2x), destroys the pdf.js document on change and unmount, ignores a slower load of the previous document, and renders again only when the width changes.
+- [`DocumentDetailView.vue`](frontend/src/views/DocumentDetailView.vue): the viewer with pdf.js is its own chunk, so metadata and suggestions do not wait for it.
+- Tests: `PdfViewer.test.ts`.
+
 ## 2026-12-19 (branch: fix/page-notes-skipped-complete)
 
 ### Fix: page notes with an empty page no longer re-queue forever (doc 2299 stuck at 17/18)
