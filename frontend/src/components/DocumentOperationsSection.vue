@@ -149,11 +149,11 @@
             <tbody>
               <tr v-for="item in pipelineFanoutItems" :key="`${item.order}-${item.task}-${item.source || ''}`" class="border-t border-slate-100 dark:border-slate-700">
                 <td class="px-2 py-1.5">{{ item.order }}</td>
-                <td class="px-2 py-1.5">{{ item.task }}<span v-if="item.source" class="text-slate-400"> ({{ item.source }})</span></td>
+                <td class="px-2 py-1.5">{{ item.task }}<span v-if="item.source" class="text-slate-500 dark:text-slate-400"> ({{ item.source }})</span></td>
                 <td class="px-2 py-1.5" :class="fanoutStatusClass(item.status)">{{ item.status }}</td>
                 <td class="px-2 py-1.5" :title="toDateTime(item.last_started_at)">
                   {{ toRelativeTime(item.last_started_at) }}
-                  <span v-if="item.checkpoint" class="ml-1 text-slate-400">· {{ checkpointLabel(item.checkpoint) }}</span>
+                  <span v-if="item.checkpoint" class="ml-1 text-slate-500 dark:text-slate-400">· {{ checkpointLabel(item.checkpoint) }}</span>
                 </td>
                 <td class="px-2 py-1.5">{{ item.error_type || '-' }}</td>
               </tr>
@@ -308,7 +308,7 @@
                     >
                       Copy error
                     </button>
-                    <span v-if="run.status !== 'failed' && !run.error_message" class="text-slate-400 dark:text-slate-500">-</span>
+                    <span v-if="run.status !== 'failed' && !run.error_message" class="text-slate-500 dark:text-slate-400">-</span>
                   </div>
                 </td>
               </tr>

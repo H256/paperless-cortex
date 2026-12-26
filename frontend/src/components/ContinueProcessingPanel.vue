@@ -40,20 +40,20 @@
         <div
           class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200"
         >
-          <div class="text-xs uppercase text-slate-400">Documents</div>
+          <div class="text-xs uppercase text-slate-500 dark:text-slate-400">Documents</div>
           <div class="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">
             {{ processPreview?.docs ?? 0 }}
           </div>
-          <div class="mt-1 text-xs text-slate-500">Total checked</div>
+          <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">Total checked</div>
         </div>
         <div
           class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200"
         >
-          <div class="text-xs uppercase text-slate-400">Needs work</div>
+          <div class="text-xs uppercase text-slate-500 dark:text-slate-400">Needs work</div>
           <div class="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">
             {{ processPreview?.missing_docs ?? 0 }}
           </div>
-          <div class="mt-1 text-xs text-slate-500">Documents to process</div>
+          <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">Documents to process</div>
         </div>
       </div>
 
@@ -62,7 +62,7 @@
         open
       >
         <summary
-          class="cursor-pointer text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+          class="cursor-pointer text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
         >
           Processing options
         </summary>
@@ -89,7 +89,7 @@
                 {{ batchLabel }}
               </span>
             </div>
-            <span class="text-xs text-slate-400 dark:text-slate-500">
+            <span class="text-xs text-slate-500 dark:text-slate-400">
               Use a smaller batch if your LLM server is not always online.
             </span>
           </div>

@@ -20,6 +20,7 @@
         <input
           class="h-8 w-16 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           type="number"
+          aria-label="Page"
           min="1"
           :max="pageCount || undefined"
           v-model.number="pageInput"
@@ -52,7 +53,7 @@
         {{ error }}
       </div>
       <div v-else class="relative">
-        <canvas ref="canvasRef" class="block w-full"></canvas>
+        <canvas ref="canvasRef" class="block"></canvas>
         <div
           v-if="highlightRects.length"
           class="pointer-events-none absolute inset-0"
@@ -84,12 +85,15 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import * as pdfjsLib from 'pdfjs-dist'
-import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   'pdfjs-dist/build/pdf.worker.min.mjs',
   import.meta.url,
 ).href
+
+// More than 2x is not visible in a document but costs memory with every step.
+const MAX_PIXEL_RATIO = 2
 
 type BBox = [number, number, number, number]
 
@@ -120,6 +124,8 @@ const viewportWidth = ref(0)
 const viewportHeight = ref(0)
 const pageInput = ref(1)
 let resizeObserver: ResizeObserver | null = null
+let loadingTask: PDFDocumentLoadingTask | null = null
+let observedWidth = 0
 const renderTask = shallowRef<pdfjsLib.RenderTask | null>(null)
 const renderChain = ref<Promise<void>>(Promise.resolve())
 const pendingPage = ref<number | null>(null)
@@ -163,29 +169,43 @@ const fitToWidth = () => {
   scheduleRender(displayPage.value)
 }
 
+const cancelRender = () => {
+  try {
+    renderTask.value?.cancel()
+  } catch {
+    // ignore cancellation errors
+  }
+  renderTask.value = null
+}
+
+// Frees the pages and the worker memory of the current document (also while it still loads).
+const releasePdf = () => {
+  cancelRender()
+  pdfDoc.value = null
+  const task = loadingTask
+  loadingTask = null
+  void task?.destroy().catch(() => undefined)
+}
+
 const loadPdf = async () => {
   if (!props.pdfUrl) return
+  releasePdf()
   loading.value = true
   error.value = ''
-  if (renderTask.value) {
-    try {
-      renderTask.value.cancel()
-    } catch {
-      // ignore cancellation errors
-    }
-    renderTask.value = null
-  }
+  const task = pdfjsLib.getDocument(props.pdfUrl)
+  loadingTask = task
   try {
-    const task = pdfjsLib.getDocument(props.pdfUrl)
-    pdfDoc.value = await task.promise
-    pageCount.value = pdfDoc.value.numPages
+    const doc = await task.promise
+    if (loadingTask !== task) return // another document was opened in the meantime
+    pdfDoc.value = doc
+    pageCount.value = doc.numPages
     emit('loaded', pageCount.value)
     pageInput.value = displayPage.value
     scheduleRender(displayPage.value)
   } catch (err: unknown) {
-    error.value = errorMessage(err, 'Failed to load PDF.')
+    if (loadingTask === task) error.value = errorMessage(err, 'Failed to load PDF.')
   } finally {
-    loading.value = false
+    if (loadingTask === task) loading.value = false
   }
 }
 
@@ -203,41 +223,47 @@ const scheduleRender = (pageNumber: number) => {
 }
 
 const renderPage = async (pageNumber: number) => {
-  if (!pdfDoc.value) return
+  const doc = pdfDoc.value
+  if (!doc) return
   const canvas = canvasRef.value
   const container = containerRef.value
   if (!canvas || !container) return
   let page: PDFPageProxy
   try {
-    page = await pdfDoc.value.getPage(pageNumber)
+    page = await doc.getPage(pageNumber)
   } catch (err: unknown) {
-    error.value = errorMessage(err, 'Failed to render page.')
+    if (pdfDoc.value === doc) error.value = errorMessage(err, 'Failed to render page.')
     return
   }
+  if (pdfDoc.value !== doc) return
   const baseViewport = page.getViewport({ scale: 1 })
   const maxWidth = Math.max(320, container.clientWidth - 16)
   const scale = Math.min(2.5, maxWidth / baseViewport.width)
   const viewport = page.getViewport({ scale })
   viewportWidth.value = viewport.width
   viewportHeight.value = viewport.height
-  canvas.width = viewport.width
-  canvas.height = viewport.height
+  // Draw in device pixels, show in CSS pixels; otherwise text is blurry on HiDPI screens.
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+  canvas.width = Math.floor(viewport.width * pixelRatio)
+  canvas.height = Math.floor(viewport.height * pixelRatio)
+  canvas.style.width = `${viewport.width}px`
+  canvas.style.height = `${viewport.height}px`
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.clearRect(0, 0, canvas.width, canvas.height)
-  if (renderTask.value) {
-    try {
-      renderTask.value.cancel()
-    } catch {
-      // ignore cancellation errors
-    }
-  }
-  const task = page.render({ canvas, canvasContext: ctx, viewport })
+  cancelRender()
+  const task = page.render({
+    canvas,
+    canvasContext: ctx,
+    viewport,
+    transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0],
+  })
   renderTask.value = task
   try {
     await task.promise
   } catch (err: unknown) {
-    if (!(err instanceof Error && err.name === 'RenderingCancelledException')) {
+    const cancelled = err instanceof Error && err.name === 'RenderingCancelledException'
+    if (!cancelled && pdfDoc.value === doc) {
       error.value = errorMessage(err, 'Failed to render page.')
     }
   } finally {
@@ -250,7 +276,11 @@ const renderPage = async (pageNumber: number) => {
 onMounted(() => {
   loadPdf()
   if (containerRef.value) {
-    resizeObserver = new ResizeObserver(() => {
+    resizeObserver = new ResizeObserver(([entry]) => {
+      // Rendering changes the height; only a new width needs another pass.
+      const width = Math.round(entry?.contentRect.width ?? 0)
+      if (width === observedWidth) return
+      observedWidth = width
       scheduleRender(displayPage.value)
     })
     resizeObserver.observe(containerRef.value)
@@ -259,14 +289,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   resizeObserver?.disconnect()
-  if (renderTask.value) {
-    try {
-      renderTask.value.cancel()
-    } catch {
-      // ignore cancellation errors
-    }
-    renderTask.value = null
-  }
+  releasePdf()
 })
 
 watch(

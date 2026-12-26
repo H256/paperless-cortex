@@ -14,7 +14,7 @@ export const useStatusStream = (
   let statusStream: EventSource | null = null
   let statusStreamRetryId: number | null = null
 
-  const stopStatusStream = () => {
+  const closeStream = () => {
     if (statusStream) {
       statusStream.close()
       statusStream = null
@@ -25,8 +25,11 @@ export const useStatusStream = (
     }
   }
 
-  const startStatusStream = () => {
-    stopStatusStream()
+  const openStream = () => {
+    closeStream()
+    // Browsers allow six HTTP/1.1 connections per host for all tabs together. A stream in
+    // every background tab would leave none for the tab in use.
+    if (document.hidden) return
     const url = `${apiBaseUrl}/status/stream`
     statusStream = new EventSource(url)
     statusStream.onmessage = (event) => {
@@ -46,9 +49,19 @@ export const useStatusStream = (
       }
     }
     statusStream.onerror = () => {
-      stopStatusStream()
-      statusStreamRetryId = window.setTimeout(startStatusStream, 5000)
+      closeStream()
+      statusStreamRetryId = window.setTimeout(openStream, 5000)
     }
+  }
+
+  const startStatusStream = () => {
+    document.addEventListener('visibilitychange', openStream)
+    openStream()
+  }
+
+  const stopStatusStream = () => {
+    document.removeEventListener('visibilitychange', openStream)
+    closeStream()
   }
 
   return {

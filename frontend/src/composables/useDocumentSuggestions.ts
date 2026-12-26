@@ -130,19 +130,24 @@ export const useDocumentSuggestions = () => {
     suggestionVariantWait.value = {}
   }
 
+  // Only the latest load counts: a late response must not end up in the next document.
+  let latestLoad = 0
   const loadSuggestions = async (id: number) => {
+    const load = ++latestLoad
     suggestionsLoading.value = true
     suggestionsError.value = ''
     try {
       const data = await loadSuggestionsMutation.mutateAsync({ id })
+      if (load !== latestLoad) return
       const meta = (data as { suggestions_meta?: Record<string, unknown> }).suggestions_meta
       suggestions.value = data.suggestions
         ? { ...data.suggestions, suggestions_meta: meta }
         : null
     } catch (err: unknown) {
+      if (load !== latestLoad) return
       suggestionsError.value = errorMessage(err, 'Failed to load suggestions')
     } finally {
-      suggestionsLoading.value = false
+      if (load === latestLoad) suggestionsLoading.value = false
     }
   }
 

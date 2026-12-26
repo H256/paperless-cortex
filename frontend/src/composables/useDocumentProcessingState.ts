@@ -49,9 +49,9 @@ export const processingStateLabel = (state: ProcessingState) => {
 }
 
 export const processingBadgeClass = (state: ProcessingState) => {
-  if (state === 'done') return 'text-emerald-600 dark:text-emerald-300'
-  if (state === 'missing') return 'text-amber-600 dark:text-amber-300'
-  return 'text-slate-400 dark:text-slate-500'
+  if (state === 'done') return 'text-emerald-700 dark:text-emerald-300'
+  if (state === 'missing') return 'text-amber-700 dark:text-amber-300'
+  return 'text-slate-500 dark:text-slate-400'
 }
 
 export const fanoutStatusClass = (status: string | null | undefined) => {

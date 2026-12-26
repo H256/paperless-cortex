@@ -49,6 +49,7 @@
           />
           <input
             type="number"
+            aria-label="Similar min score"
             min="0.5"
             max="1"
             step="0.01"
@@ -75,6 +76,7 @@
           />
           <input
             type="number"
+            aria-label="Duplicate threshold"
             min="0.8"
             max="1"
             step="0.01"

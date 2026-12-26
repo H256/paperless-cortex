@@ -101,6 +101,7 @@
         <input
           v-model="presetName"
           placeholder="Preset name"
+          aria-label="Preset name"
           class="h-8 w-44 rounded-md border border-slate-200 bg-slate-50 px-2 text-xs dark:border-slate-700 dark:bg-slate-900"
         />
         <button

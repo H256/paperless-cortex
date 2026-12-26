@@ -105,7 +105,7 @@
           >
             <span class="font-semibold">#{{ pair.doc_a_id }} ↔ #{{ pair.doc_b_id }}</span>
             <span>{{ percent(pair.score) }}</span>
-            <span class="text-slate-400">
+            <span class="text-slate-500 dark:text-slate-400">
               embedding {{ percent(pair.embedding_score) }} · text {{ percent(pair.text_score) }} · key fields
               {{ percent(pair.keys_score) }} · metadata {{ percent(pair.meta_score) }}
             </span>
@@ -146,7 +146,7 @@
               </RouterLink>
             </template>
           </span>
-          <span class="text-xs text-slate-500">{{ percent(pair.score) }}</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">{{ percent(pair.score) }}</span>
           <button
             class="ml-auto rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
             data-test="unignore-pair"

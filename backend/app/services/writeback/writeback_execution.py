@@ -6,8 +6,8 @@ import httpx
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from app.models import SuggestionAudit, WritebackJob
-from app.services.writeback.writeback_apply import writeback_metadata_scope
 from app.services.runtime.time_utils import utc_now_iso
+from app.services.writeback.writeback_apply import writeback_metadata_scope
 from app.services.writeback.writeback_selection import (
     parse_applied_call_indexes,
     serialize_applied_call_indexes,

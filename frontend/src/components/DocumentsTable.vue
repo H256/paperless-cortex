@@ -122,7 +122,8 @@
       </div>
     </div>
 
-    <div class="hidden overflow-x-auto md:block">
+    <!-- relative: keeps the sr-only labels (absolute) inside the scroll area -->
+    <div class="relative hidden overflow-x-auto md:block">
       <table class="w-full min-w-[720px] border-collapse text-sm lg:min-w-[920px]">
         <thead
           class="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400"
@@ -175,7 +176,7 @@
             @keydown.enter.prevent="onOpenDoc(doc.id)"
             @keydown.space.prevent="onOpenDoc(doc.id)"
           >
-            <td class="px-6 py-3 text-slate-900 dark:text-slate-100">
+            <td class="min-w-[14rem] px-6 py-3 text-slate-900 [overflow-wrap:anywhere] dark:text-slate-100">
               <a
                 v-if="hrefFor(doc.id)"
                 :href="hrefFor(doc.id) ?? undefined"
@@ -185,10 +186,10 @@
               >
               <template v-else>{{ doc.title }}</template>
             </td>
-            <td class="px-6 py-3 text-slate-600">
+            <td class="px-6 py-3 text-slate-600 dark:text-slate-300">
               {{ formatDate(doc.document_date || doc.created) }}
             </td>
-            <td class="px-6 py-3 text-slate-600">
+            <td class="px-6 py-3 text-slate-600 dark:text-slate-300">
               {{ correspondentLabel(doc.correspondent, doc.correspondent_name) }}
             </td>
             <td class="hidden px-6 py-3 lg:table-cell">
@@ -211,7 +212,7 @@
                 </div>
               </div>
             </td>
-            <td class="hidden px-6 py-3 text-slate-600 xl:table-cell">
+            <td class="hidden px-6 py-3 text-slate-600 dark:text-slate-300 xl:table-cell">
               <a
                 v-if="paperlessBaseUrl"
                 class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-500"
@@ -281,13 +282,14 @@
         <div class="text-sm font-semibold text-slate-700 dark:text-slate-200">
           Page {{ page }} of {{ totalPages }}
         </div>
-        <div class="text-xs text-slate-400 dark:text-slate-500">
+        <div class="text-xs text-slate-500 dark:text-slate-400">
           Last synced: {{ formatDateTime(lastSynced) }}
         </div>
         <div class="mt-2 flex items-center justify-center gap-1">
           <input
             v-model.number="pageJumpValue"
             type="number"
+            aria-label="Go to page"
             min="1"
             :max="totalPages"
             class="w-20 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"

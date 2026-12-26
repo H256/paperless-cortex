@@ -11,10 +11,11 @@
       </span>
     </div>
     <div class="mt-4">
-      <div class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+      <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
         Aggregated text context
       </div>
       <textarea
+        aria-label="Text of all pages"
         class="mt-2 w-full min-h-[180px] rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         readonly
         :value="aggregatedText"
@@ -108,6 +109,7 @@
           </div>
           <div class="mt-3">
             <textarea
+              :aria-label="`Text of page ${page.page}`"
               class="w-full min-h-[140px] rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               readonly
               :value="page.text"

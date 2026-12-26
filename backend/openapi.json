@@ -11,7 +11,7 @@
           "documents"
         ],
         "summary": "List Documents",
-        "description": "List Paperless documents with optional local derived state overlays.\n\nThe route preserves the upstream Paperless pagination contract for the\nunfiltered path and falls back to local post-filtering when review-status\nsemantics require derived state from the local cache.",
+        "description": "List Paperless documents with optional local derived state overlays.\n\nThe route preserves the upstream Paperless pagination contract for the\nunfiltered path and falls back to local post-filtering when review-status\nsemantics, the analysis state or the analysis model (case-insensitive part\nof the name) require derived state from the local cache.",
         "operationId": "list_documents_documents__get",
         "parameters": [
           {
@@ -168,6 +168,37 @@
               "type": "boolean",
               "default": false,
               "title": "Issue Date Is Import Date"
+            }
+          },
+          {
+            "name": "analysis_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "analyzed",
+                "not_analyzed"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Analysis Status"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model"
             }
           }
         ],

@@ -55,8 +55,23 @@ jobs:
   e2e-backend-smoke:
     if: ${{ vars.RUN_E2E_BACKEND_SMOKE != '0' }}
     runs-on: ubuntu-latest
+    # The migrations need Postgres, as in the real installation (docker-compose.full.yml).
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: paperless
+          POSTGRES_PASSWORD: paperless
+          POSTGRES_DB: paperless_intelligence
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U paperless"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
-      DATABASE_URL: sqlite:///./smoke_ci.db
+      DATABASE_URL: postgresql+psycopg://paperless:paperless@127.0.0.1:5432/paperless_intelligence
       PAPERLESS_BASE_URL: http://127.0.0.1:9
       PAPERLESS_API_TOKEN: ci-smoke
       QDRANT_URL: http://127.0.0.1:6333

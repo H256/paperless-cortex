@@ -519,7 +519,7 @@ def test_list_documents_review_status_paging_does_not_rewalk(
 
     call_count = 0
 
-    def _fake_list_cached(*args, **kwargs):
+    def _fake_list_cached(*args: Any, **kwargs: Any) -> dict[str, Any]:
         nonlocal call_count
         call_count += 1
         return {
@@ -569,6 +569,46 @@ def test_list_documents_review_status_paging_does_not_rewalk(
     assert page2_payload["results"][0]["id"] == 101
 
     assert call_count == 1
+
+
+def test_list_documents_filters_analysis_and_model_across_all_pages(
+    api_client: Any, monkeypatch: Any
+) -> None:
+    """The filters apply to the whole library, not just to the requested page (issue #480)."""
+    from app.services.integrations import paperless
+
+    pages = {1: [1, 2, 3], 2: [4, 5, 6]}
+    monkeypatch.setattr(
+        paperless,
+        "list_documents_cached",
+        lambda *_args, page=1, **_kwargs: {
+            "count": 6,
+            "next": "more" if page == 1 else None,
+            "previous": None,
+            "results": [
+                {"id": doc_id, "title": f"Doc {doc_id}", "tags": []} for doc_id in pages[page]
+            ],
+        },
+    )
+    for doc_id in (3, 6):
+        _insert_local_document(doc_id=doc_id, title=f"Doc {doc_id}", created="2026-02-10T10:00:00+00:00")
+        _insert_suggestion_audit(doc_id=doc_id, created_at="2026-02-10T10:05:00+00:00")
+    engine = create_engine(os.environ["DATABASE_URL"], connect_args={"check_same_thread": False})
+    with Session(engine) as db:
+        db.query(Document).filter(Document.id == 6).update({"analysis_model": "GPT-oss:20b"})
+        db.add(DocumentSuggestion(doc_id=3, source="paperless_ocr", payload="{}"))
+        db.add(DocumentSuggestion(doc_id=6, source="paperless_ocr", payload="{}"))
+        db.commit()
+
+    def _ids(**params: Any) -> tuple[int, list[int]]:
+        payload = api_client.get("/documents", params={"page_size": 2, **params}).json()
+        return payload["count"], [row["id"] for row in payload["results"]]
+
+    assert _ids(analysis_status="analyzed") == (2, [3, 6])
+    assert _ids(analysis_status="not_analyzed", page=2) == (4, [4, 5])
+    assert _ids(model="gpt", include_derived=True) == (1, [6])
+    assert _ids(analysis_status="not_analyzed", model="gpt") == (0, [])
+    assert api_client.get("/documents", params={"analysis_status": "x"}).status_code == 422
 
 
 def test_mark_reviewed_moves_document_out_of_unreviewed(api_client: Any, monkeypatch: Any) -> None:

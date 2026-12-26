@@ -115,7 +115,6 @@ import { useDocumentsTableControls } from '../composables/useDocumentsTableContr
 import { useProcessingOverview } from '../composables/useProcessingOverview'
 import { useProcessingMetrics } from '../composables/useProcessingMetrics'
 import { usePaperlessBaseUrl } from '../composables/usePaperlessBaseUrl'
-import { useVisibleDocuments } from '../composables/useVisibleDocuments'
 import { useRunningTaskProgress } from '../composables/useRunningTaskProgress'
 import { useDocumentsRouteState } from '../composables/useDocumentsRouteState'
 import DocumentsFiltersPanel from '../components/DocumentsFiltersPanel.vue'
@@ -148,6 +147,9 @@ const {
   dateTo,
   searchQuery,
   issueDateIsImportDate,
+  analysisFilter,
+  modelFilter,
+  hasFilters,
   documentsLoading,
   documentsError,
   refetchDocuments,
@@ -163,14 +165,7 @@ const {
   cancelSyncAndEmbeddings,
 } = useProcessingOverview()
 const { paperlessBaseUrl } = usePaperlessBaseUrl()
-const analysisFilter = ref<'all' | 'analyzed' | 'not_analyzed'>('all')
-const modelFilter = ref('')
 const runningOnly = ref(false)
-const { visibleDocuments: filteredDocuments } = useVisibleDocuments(
-  documents,
-  analysisFilter,
-  modelFilter,
-)
 const { runningByDocId } = useRunningTaskProgress()
 
 // Library-wide counters on the presets (what is left to work through).
@@ -186,18 +181,20 @@ const presetCounts = computed(() => {
   }
 })
 const visibleDocuments = computed(() => {
-  if (!runningOnly.value) return filteredDocuments.value
-  return filteredDocuments.value.filter((doc) =>
+  if (!runningOnly.value) return documents.value
+  return documents.value.filter((doc) =>
     typeof doc.id === 'number' ? Boolean(runningByDocId.value[doc.id]) : false,
   )
 })
 // Keep the ordered ids of the visible list so the detail view can offer previous/next
 // (also for links opened in a new tab).
-const emptyStateMode = computed<'filtered' | 'running_only' | 'empty' | 'error'>(() => {
+const emptyStateMode = computed<
+  'loading' | 'filtered' | 'running_only' | 'empty' | 'error'
+>(() => {
+  if (documentsLoading.value) return 'loading'
   if (runningOnly.value) return 'running_only'
   if (documentsError.value && documents.value.length === 0) return 'error'
-  if (documents.value.length === 0) return 'empty'
-  return 'filtered'
+  return hasFilters.value ? 'filtered' : 'empty'
 })
 
 const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / pageSize.value)))
@@ -210,8 +207,6 @@ watch(
     listRequest,
     page,
     totalPages,
-    analysisFilter,
-    modelFilter,
     runningOnly,
   ],
   () => {
@@ -223,10 +218,13 @@ watch(
           firstPage: page.value,
           lastPage: page.value,
           totalPages: totalPages.value,
-          shrinking: status === 'unreviewed' || status === 'needs_review',
+          // Opening a document creates suggestions, so it leaves the "not analyzed" list.
+          shrinking:
+            status === 'unreviewed' ||
+            status === 'needs_review' ||
+            analysisFilter.value === 'not_analyzed',
           // "Running only" depends on live task state, so paging is disabled for it.
           request: runningOnly.value ? null : listRequest.value,
-          clientFilter: { analysis: analysisFilter.value, model: modelFilter.value },
           suggestionIds: visibleDocuments.value
             .filter((doc) => doc.has_suggestions && typeof doc.id === 'number')
             .map((doc) => doc.id as number),

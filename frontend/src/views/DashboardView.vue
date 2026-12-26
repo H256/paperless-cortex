@@ -43,7 +43,7 @@
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div
-                    class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                    class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                   >
                     Review progress
                   </div>
@@ -100,7 +100,7 @@
                 class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
                 <div
-                  class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                  class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                 >
                   Documents
                 </div>
@@ -113,7 +113,7 @@
                 class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
                 <div
-                  class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                  class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                 >
                   Fully processed
                 </div>
@@ -128,7 +128,7 @@
                 class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
                 <div
-                  class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                  class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                 >
                   Unprocessed
                 </div>
@@ -143,11 +143,11 @@
                 class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
                 <div
-                  class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                  class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                 >
                   Embeddings
                 </div>
-                <div class="mt-3 text-2xl font-semibold text-indigo-600">
+                <div class="mt-3 text-2xl font-semibold text-indigo-600 dark:text-indigo-300">
                   {{ stats.embeddings }}
                 </div>
                 <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">Vectorized docs</div>
@@ -156,11 +156,11 @@
                 class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
                 <div
-                  class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                  class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                 >
                   Vision OCR
                 </div>
-                <div class="mt-3 text-2xl font-semibold text-sky-500">{{ stats.vision }}</div>
+                <div class="mt-3 text-2xl font-semibold text-sky-600 dark:text-sky-400">{{ stats.vision }}</div>
                 <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   Vision pages stored
                 </div>
@@ -169,7 +169,7 @@
                 class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
                 <div
-                  class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                  class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                 >
                   Suggestions
                 </div>
@@ -186,7 +186,7 @@
               <div class="flex items-center justify-between">
                 <div>
                   <div
-                    class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                    class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                   >
                     Processing status
                   </div>
@@ -212,7 +212,7 @@
               class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
               <div
-                class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
               >
                 Tags (top)
               </div>
@@ -226,7 +226,7 @@
                     :title="`${slice.name}: ${slice.count} (${slicePercent(slice.count)}%)`"
                   ></span>
                   <span class="text-slate-700 dark:text-slate-200">{{ slice.name }}</span>
-                  <span class="ml-auto text-slate-400">{{ slice.count }} ({{ slicePercent(slice.count) }}%)</span>
+                  <span class="ml-auto text-slate-500 dark:text-slate-400">{{ slice.count }} ({{ slicePercent(slice.count) }}%)</span>
                 </div>
               </div>
             </div>
@@ -236,7 +236,7 @@
               class="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
               <div
-                class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
               >
                 Page count
               </div>
@@ -268,11 +268,11 @@
           >
             <div class="flex items-center justify-between">
               <div
-                class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
               >
                 Top correspondents
               </div>
-              <span class="text-xs text-slate-400">{{ topCorrespondentsDisplay.length }}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400">{{ topCorrespondentsDisplay.length }}</span>
             </div>
             <div class="mt-4 space-y-3">
               <div
@@ -299,7 +299,7 @@
           >
             <details data-testid="all-correspondents">
               <summary
-                class="cursor-pointer text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                class="cursor-pointer text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
               >
                 All correspondents ({{ correspondents.length }})
               </summary>
@@ -312,7 +312,7 @@
                   class="flex items-center justify-between"
                 >
                   <span>{{ item.name }}</span>
-                  <span class="text-slate-400">{{ item.count }}</span>
+                  <span class="text-slate-500 dark:text-slate-400">{{ item.count }}</span>
                 </div>
               </div>
             </details>
@@ -322,10 +322,10 @@
         <div
           class="mt-10 rounded-3xl border border-slate-200 bg-white/90 p-8 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/80"
         >
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div
-                class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
               >
                 Extended
               </div>
@@ -378,17 +378,17 @@
             >
               <div class="flex items-center justify-between">
                 <div
-                  class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                  class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                 >
                   Monthly processing
                 </div>
-                <div class="text-xs text-slate-400">processed vs. open</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">processed vs. open</div>
               </div>
               <div class="mt-5 flex items-end gap-3 overflow-x-auto pb-2">
                 <div
                   v-for="item in monthlySeries"
                   :key="item.label"
-                  class="flex w-12 flex-shrink-0 flex-col items-center gap-2 text-xs text-slate-400"
+                  class="flex w-12 flex-shrink-0 flex-col items-center gap-2 text-xs text-slate-500 dark:text-slate-400"
                 >
                   <div
                     class="flex h-28 w-7 flex-col-reverse overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
@@ -414,7 +414,7 @@
               class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
               <div
-                class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
               >
                 Unprocessed by correspondent
               </div>
@@ -438,7 +438,7 @@
               class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
               <div
-                class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
               >
                 Document types
               </div>

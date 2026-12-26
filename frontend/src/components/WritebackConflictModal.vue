@@ -4,9 +4,14 @@
     class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 px-4"
   >
     <div
-      class="w-full max-w-3xl rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+      ref="dialogRef"
+      role="dialog"
+      aria-modal="true"
+      :aria-labelledby="titleId"
+      tabindex="-1"
+      class="w-full max-w-3xl outline-none rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
     >
-      <div class="text-base font-semibold text-slate-900 dark:text-slate-100">
+      <div :id="titleId" class="text-base font-semibold text-slate-900 dark:text-slate-100">
         Resolve writeback conflicts
       </div>
       <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
@@ -68,21 +73,29 @@
 </template>
 
 <script setup lang="ts">
+import { useId } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { WritebackConflictField } from '../services/writeback'
 import { conflictFieldLabel, conflictValue } from '../utils/writebackConflict'
 
 type ResolutionValue = 'skip' | 'use_paperless' | 'use_local'
 
-defineProps<{
+const props = defineProps<{
   open: boolean
   running: boolean
   conflicts: WritebackConflictField[]
   resolutions: Record<string, ResolutionValue>
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   cancel: []
   apply: []
   'set-resolution': [field: string, value: ResolutionValue]
 }>()
+
+const titleId = useId()
+const { dialogRef } = useDialog(
+  () => props.open,
+  () => emit('cancel'),
+)
 </script>

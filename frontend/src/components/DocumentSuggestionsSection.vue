@@ -75,7 +75,7 @@
               }}</span>
               <span
                 v-if="(candidate.occurrences ?? 1) > 1"
-                class="ml-1 text-slate-400 dark:text-slate-500"
+                class="ml-1 text-slate-500 dark:text-slate-400"
                 >{{ candidate.occurrences }}×</span
               >
               <button
@@ -110,7 +110,7 @@
                 class="ml-1.5"
                 :class="
                   candidate.known
-                    ? 'text-emerald-600 dark:text-emerald-300'
+                    ? 'text-emerald-700 dark:text-emerald-300'
                     : 'text-amber-600 dark:text-amber-300'
                 "
                 >{{ candidate.known ? 'known' : 'new' }}</span
@@ -203,6 +203,7 @@
             <select
               v-if="textSources.length > 1"
               v-model="activeTextSource"
+              aria-label="Text source"
               class="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-900"
               data-testid="guidance-source"
             >
@@ -353,7 +354,7 @@
                 :key="`cell-${column.key}-${field.key}`"
                 class="px-3 py-2 align-top"
               >
-                <div v-if="!column.hasField(field.key)" class="text-xs text-slate-400 dark:text-slate-500">
+                <div v-if="!column.hasField(field.key)" class="text-xs text-slate-500 dark:text-slate-400">
                   <em>No data.</em>
                 </div>
                 <template v-else>
@@ -378,7 +379,7 @@
                         {{ tag }}
                       </component>
                     </div>
-                    <span v-else class="text-xs text-slate-400 dark:text-slate-500">No tags suggested</span>
+                    <span v-else class="text-xs text-slate-500 dark:text-slate-400">No tags suggested</span>
                   </template>
                   <template v-else>
                     <button
@@ -516,7 +517,7 @@
               >{{ item.label }} · {{ sourceLabel(item.source) }}</span
             >
             <span class="min-w-0 line-clamp-3 break-words text-slate-900 dark:text-slate-100">
-              <span class="text-slate-400 line-through">{{ item.current || '—' }}</span>
+              <span class="text-slate-500 dark:text-slate-400 line-through">{{ item.current || '—' }}</span>
               →
               <span class="font-semibold">{{ item.next }}</span>
             </span>
