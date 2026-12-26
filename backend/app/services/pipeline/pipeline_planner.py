@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from app.models import (
+    PAGE_NOTE_DONE_STATUSES,
     Document,
     DocumentEmbedding,
     DocumentPageAnchor,
@@ -354,7 +355,7 @@ def evaluate_doc_pipeline(
     page_notes_by_doc_source: dict[tuple[int, str], list[tuple[int, str, str | None, str | None]]] = cache["page_notes_by_doc_source"]
     note_rows = page_notes_by_doc_source.get((int(doc.id), page_notes_source), [])
     # "skipped" (empty page text) is terminal; counting only "ok" re-queues such docs forever.
-    ok_notes = [row for row in note_rows if row[1] in {"ok", "skipped"}]
+    ok_notes = [row for row in note_rows if row[1] in PAGE_NOTE_DONE_STATUSES]
     note_pages = {int(page) for page, _status, _processed_at, _created_at in ok_notes if page is not None and int(page) > 0}
     expected_note_pages = int(doc.page_count or 0)
     notes_complete = len(note_pages) > 0 if expected_note_pages <= 0 else len(note_pages) >= expected_note_pages

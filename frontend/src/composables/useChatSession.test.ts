@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 const createLocalStorageMock = () => {
@@ -47,6 +47,7 @@ vi.mock('../api/orval', () => ({
   unwrap: vi.fn(async (p: Promise<{ data: unknown }>) => (await p).data),
 }))
 
+import { streamChat } from '../services/chatStream'
 import { useChatSession } from './useChatSession'
 
 const mountSession = async (options: Record<string, unknown> = {}) => {
@@ -121,5 +122,72 @@ describe('useChatSession localStorage persistence (AUDIT FE-004 / #169)', () => 
     expect(parsed.conversationId).toBe('conv-1')
     expect(Array.isArray(parsed.messages)).toBe(true)
     expect((parsed.messages[0] as { answer?: string })?.answer).toBe('a')
+  })
+})
+
+describe('useChatSession streaming', () => {
+  type StreamArgs = Parameters<typeof streamChat>
+
+  const mountStreaming = () => {
+    let session!: ReturnType<typeof useChatSession>
+    const Host = defineComponent({
+      setup() {
+        session = useChatSession()
+        return () => h('p', session.messages.value.map((m) => m.answer).join('|'))
+      },
+    })
+    const wrapper = mount(Host, {
+      global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] },
+    })
+    return { wrapper, session }
+  }
+
+  const startStream = async (session: ReturnType<typeof useChatSession>, question: string) => {
+    let finish!: () => void
+    vi.mocked(streamChat).mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)))
+    session.question.value = question
+    const asked = session.ask()
+    await flushPromises()
+    const [payload, onToken, onDone, onError] = vi.mocked(streamChat).mock.lastCall as StreamArgs
+    const end = async () => {
+      finish()
+      await asked
+    }
+    return { payload, onToken, onDone, onError, end }
+  }
+
+  it('renders each token as it arrives', async () => {
+    const { wrapper, session } = mountStreaming()
+    const stream = await startStream(session, 'q')
+
+    stream.onToken('Hal')
+    await flushPromises()
+    expect(wrapper.text()).toBe('Hal')
+    stream.onToken('lo')
+    await flushPromises()
+    expect(wrapper.text()).toBe('Hallo')
+    await stream.end()
+  })
+
+  it('shows the stream error and keeps the partial answer as incomplete', async () => {
+    const { session } = mountStreaming()
+    const stream = await startStream(session, 'q')
+    stream.onToken('Teil')
+    stream.onError('model offline')
+    await stream.end()
+
+    expect(session.error.value).toBe('model offline')
+    expect(session.messages.value[0]).toMatchObject({ answer: 'Teil', truncated: true })
+  })
+
+  it('does not send unanswered questions as history', async () => {
+    const { session } = mountStreaming()
+    const failed = await startStream(session, 'failed')
+    failed.onError('model offline')
+    await failed.end()
+
+    const next = await startStream(session, 'next')
+    expect(next.payload.history).toEqual([])
+    await next.end()
   })
 })

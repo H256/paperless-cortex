@@ -153,7 +153,8 @@ import type {
 
 The route preserves the upstream Paperless pagination contract for the
 unfiltered path and falls back to local post-filtering when review-status
-semantics require derived state from the local cache.
+semantics, the analysis state or the analysis model (case-insensitive part
+of the name) require derived state from the local cache.
  * @summary List Documents
  */
 export type listDocumentsDocumentsGetResponse200 = {
