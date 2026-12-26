@@ -3,6 +3,12 @@
 All granular implementation slices and refactors are tracked here.
 `agents.md` keeps only high-level project state.
 
+## 2026-12-26 (branch: fix/status-stream-hidden-tabs)
+
+### Fix: app stays usable with many open tabs (issue #501)
+- [`useStatusStream.ts`](frontend/src/composables/useStatusStream.ts): only visible tabs hold the status stream. Browsers allow six HTTP/1.1 connections per host, so with six tabs open every further request waited forever.
+- Tests: `useStatusStream.test.ts`.
+
 ## 2026-12-26 (branch: fix/ci-split-github-forgejo)
 
 ### CI: separate workflows for Forgejo and GitHub, checks on master are green again (issue #489)
