@@ -7,9 +7,9 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import or_
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, load_only, selectinload
 
-from app.models import Document, DocumentDuplicatePair, DocumentPageText
+from app.models import Correspondent, Document, DocumentDuplicatePair, DocumentPageText
 from app.services.documents.duplicate_scoring import (
     LEVEL_CHECK,
     LEVEL_LIKELY,
@@ -182,7 +182,19 @@ def _load_documents(db: Session, doc_ids: set[int]) -> dict[int, Document]:
         return {}
     rows = (
         db.query(Document)
-        .options(selectinload(Document.correspondent))
+        .options(
+            # Everything `_doc_summary` shows, without the OCR text.
+            load_only(
+                Document.title,
+                Document.document_date,
+                Document.created,
+                Document.correspondent_id,
+                Document.document_type_id,
+                Document.page_count,
+                Document.original_file_name,
+            ),
+            selectinload(Document.correspondent).load_only(Correspondent.name),
+        )
         .filter(Document.id.in_(doc_ids))
         .all()
     )
