@@ -7,6 +7,7 @@
 import type { EvidenceCitationRequest } from './evidenceCitationRequest';
 
 export interface EvidenceResolveRequest {
+  /** @maxItems 100 */
   citations?: EvidenceCitationRequest[];
   max_pages?: number;
   timeout_seconds?: number;

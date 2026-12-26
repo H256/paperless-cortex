@@ -100,5 +100,35 @@ describe('useDocumentsCatalog', () => {
     })
     expect(catalog.listRequest.value.issue_date_is_import_date).toBe(true)
   })
-})
 
+  it('filters analysis state and model on the server and starts at the first page', async () => {
+    listDocumentsMock.mockResolvedValue({ count: 90, results: [] })
+    const catalog = mountCatalog(retryDisabledQueryClient())
+    catalog.page.value = 3
+    await vi.waitFor(() =>
+      expect(listDocumentsMock.mock.lastCall?.[0]).toMatchObject({ page: 3 }),
+    )
+    expect(catalog.hasFilters.value).toBe(false)
+
+    catalog.analysisFilter.value = 'not_analyzed'
+    catalog.modelFilter.value = ' gpt '
+
+    const filters = { analysis_status: 'not_analyzed', model: 'gpt' }
+    await vi.waitFor(() =>
+      expect(listDocumentsMock.mock.lastCall?.[0]).toMatchObject({ page: 1, ...filters }),
+    )
+    expect(catalog.listRequest.value).toMatchObject(filters)
+    expect(catalog.hasFilters.value).toBe(true)
+  })
+
+  it('keeps a page that is set together with the filters (link with filters)', async () => {
+    listDocumentsMock.mockResolvedValue({ count: 90, results: [] })
+    const catalog = mountCatalog(retryDisabledQueryClient())
+    catalog.page.value = 3
+    catalog.searchQuery.value = 'invoice'
+    await vi.waitFor(() =>
+      expect(listDocumentsMock.mock.lastCall?.[0]).toMatchObject({ q: 'invoice' }),
+    )
+    expect(catalog.page.value).toBe(3)
+  })
+})

@@ -53,6 +53,7 @@
           <input
             ref="searchInputRef"
             v-model="searchQueryModel"
+            @change="searchQueryNow"
             type="text"
             placeholder="Title, content or #ID"
             class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 pr-8 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -157,6 +158,7 @@
         <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Model</label>
         <input
           v-model="modelFilterModel"
+          @change="modelFilterNow"
           type="text"
           placeholder="e.g. gpt-oss"
           class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -192,6 +194,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronDown, ChevronUp, RefreshCw, X } from 'lucide-vue-next'
+import { useDebouncedModel } from '../composables/useDebouncedModel'
 import type { Correspondent, Tag } from '../services/documents'
 
 type PresetKey =
@@ -324,14 +327,14 @@ const selectedReviewStatusModel = computed({
   set: (value: 'all' | 'unreviewed' | 'reviewed' | 'needs_review') =>
     emit('update:selectedReviewStatus', value),
 })
-const modelFilterModel = computed({
-  get: () => props.modelFilter,
-  set: (value: string) => emit('update:modelFilter', value),
-})
-const searchQueryModel = computed({
-  get: () => props.searchQuery,
-  set: (value: string) => emit('update:searchQuery', value),
-})
+const { model: modelFilterModel, flush: modelFilterNow } = useDebouncedModel(
+  () => props.modelFilter,
+  (value) => emit('update:modelFilter', value),
+)
+const { model: searchQueryModel, flush: searchQueryNow } = useDebouncedModel(
+  () => props.searchQuery,
+  (value) => emit('update:searchQuery', value),
+)
 const pageSizeModel = computed({
   get: () => props.pageSize,
   set: (value: number) => emit('update:pageSize', value),

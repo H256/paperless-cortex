@@ -10,6 +10,16 @@ All granular implementation slices and refactors are tracked here.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
 
+## 2026-12-26 (branch: fix/documents-list-server-filters)
+
+### Fix: analysis and model filters cover the whole library, calmer search (issue #480, #481)
+- [`documents.py`](backend/app/routes/documents.py): new list parameters `analysis_status` and `model`. The document list filtered these in the browser, so only the current page was searched and the count was wrong.
+- [`useDocumentsCatalog.ts`](frontend/src/composables/useDocumentsCatalog.ts): every filter change starts at page 1; before, only the search did. The review queue uses the same server filters, `useVisibleDocuments` is gone.
+- [`useDebouncedModel.ts`](frontend/src/composables/useDebouncedModel.ts): search and model fields send one request after a pause in typing (300 ms), on Enter or when cleared.
+- The list shows a placeholder while loading instead of "No documents available yet", and names the filters as the reason when they match nothing.
+- Builds on the branch `fix/documents-list-filters` (#477).
+- Tests: `test_documents_routes.py`, `useDocumentsCatalog.test.ts`, `DocumentsFiltersPanel.test.ts`, `DocumentsView.integration.test.ts`.
+
 ## 2026-12-26 (branch: fix/documents-list-filters)
 
 ### Fix: document search, date range and date sorting reach Paperless (issue #477)
