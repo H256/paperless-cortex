@@ -152,11 +152,31 @@ export const getDashboard = () => unwrap<DocumentDashboard>(getDashboardDocument
 export const getReviewSummary = () =>
   unwrap<ReviewSummary>(getReviewSummaryDocumentsReviewSummaryGet())
 
-export const getTags = (page = 1, page_size = 200) =>
-  unwrap<TagsPageResponse>(listTagsTagsGet({ page, page_size }))
+const META_PAGE_SIZE = 200
 
-export const getCorrespondents = (page = 1, page_size = 200) =>
-  unwrap<CorrespondentsPageResponse>(listCorrespondentsCorrespondentsGet({ page, page_size }))
+// Names are looked up by id, so an incomplete list shows ids instead of names.
+const loadAllPages = async <T>(
+  loadPage: (page: number) => Promise<{ results?: T[] | null; next?: string | null }>,
+): Promise<{ results: T[] }> => {
+  const results: T[] = []
+  for (let page = 1; ; page += 1) {
+    const data = await loadPage(page)
+    results.push(...(data.results ?? []))
+    if (!data.next || !data.results?.length) return { results }
+  }
+}
+
+export const getTags = () =>
+  loadAllPages<Tag>((page) =>
+    unwrap<TagsPageResponse>(listTagsTagsGet({ page, page_size: META_PAGE_SIZE })),
+  )
+
+export const getCorrespondents = () =>
+  loadAllPages<Correspondent>((page) =>
+    unwrap<CorrespondentsPageResponse>(
+      listCorrespondentsCorrespondentsGet({ page, page_size: META_PAGE_SIZE }),
+    ),
+  )
 
 export const getDocumentType = (id: number) =>
   unwrap<DocumentType>(getDocumentTypeDocumentTypesDocTypeIdGet(id))

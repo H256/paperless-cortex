@@ -8,12 +8,104 @@ All granular implementation slices and refactors are tracked here.
 ### Fix: GitHub E2E job uses Postgres (issue #505)
 - [`frontend-ci.yml`](.github/workflows/frontend-ci.yml): `e2e-backend-smoke` ran the migrations on SQLite, which they do not support. It now starts Postgres 16, as in `docker-compose.full.yml`.
 
+## 2026-12-26 (branch: fix/upstream-error-handling)
+
+### Fix: stored suggestions load without the vector store, readable error messages (issue #503)
+- [`suggestion_operations.py`](backend/app/services/ai/suggestion_operations.py): an unreachable vector store no longer hides the stored suggestions.
+- [`main.py`](backend/app/main.py): connection errors to Paperless, LLM or vector store answer with 502, unexpected errors with 500, both as JSON and without internal details. Before, the body was plain text.
+- [`orval.ts`](frontend/src/api/orval.ts), [`http.ts`](frontend/src/services/http.ts): an error page that is not JSON, e.g. from a reverse proxy, no longer shows "Unexpected token".
+- Tests: `test_api_error_responses.py`, `test_documents_suggestions_routes.py`, `http.test.ts`.
+
+## 2026-12-26 (branch: fix/status-stream-hidden-tabs)
+
+### Fix: app stays usable with many open tabs (issue #501)
+- [`useStatusStream.ts`](frontend/src/composables/useStatusStream.ts): only visible tabs hold the status stream. Browsers allow six HTTP/1.1 connections per host, so with six tabs open every further request waited forever.
+- Tests: `useStatusStream.test.ts`.
+
 ## 2026-12-26 (branch: fix/ci-split-github-forgejo)
 
 ### CI: separate workflows for Forgejo and GitHub, checks on master are green again (issue #489)
 - No Forgejo run was ever picked up: the mirrored workflows asked for `ubuntu-latest`, our runners carry the label `docker`. [`.forgejo/workflows`](.forgejo/workflows) replaces the mirror in `.gitea/workflows`; the sync script, its test and its pre-commit hook are gone. `.github/workflows` is unchanged.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
+
+## 2026-12-26 (branch: fix/dialog-and-navigation-a11y)
+
+### Fix: keyboard and screen reader support for dialogs, page titles, page for unknown addresses (issue #488)
+- [`useDialog.ts`](frontend/src/composables/useDialog.ts): the three dialogs (confirm, choice, writeback conflicts) take the focus, keep Tab inside, close with Escape and give the focus back. They are announced as modal dialogs with their title.
+- [`ToastHost.vue`](frontend/src/components/ToastHost.vue): notifications are announced by screen readers.
+- [`router.ts`](frontend/src/router.ts): every page has its own browser tab title, documents including their id. Unknown addresses show "Page not found" instead of an empty page.
+- Tests: `dialogs.test.ts`, `router.test.ts`.
+
+## 2026-12-26 (branch: fix/detail-loading-and-meta)
+
+### Fix: all tag and correspondent names, faster detail view without mixed-up documents (issue #487)
+- [`documents.ts`](frontend/src/services/documents.ts): `getTags` and `getCorrespondents` read every page. Entries beyond the first 200 were shown as ids and missing in the filters.
+- [`DocumentDetailView.vue`](frontend/src/views/DocumentDetailView.vue): after the document itself, the independent parts load at the same time instead of one after the other.
+- Late responses of the previously opened document are ignored (document, page texts, text quality, OCR scores, suggestions).
+- Tests: `documents.test.ts`, `useDocumentDetailData.test.ts`.
+
+## 2026-12-26 (branch: fix/pdf-viewer)
+
+### Fix: PDF viewer is sharp on HiDPI screens, frees memory and loads separately (issue #486)
+- [`PdfViewer.vue`](frontend/src/components/PdfViewer.vue): draws in device pixels (at most 2x), destroys the pdf.js document on change and unmount, ignores a slower load of the previous document, and renders again only when the width changes.
+- [`DocumentDetailView.vue`](frontend/src/views/DocumentDetailView.vue): the viewer with pdf.js is its own chunk, so metadata and suggestions do not wait for it.
+- Tests: `PdfViewer.test.ts`.
+
+## 2026-12-26 (branch: fix/startup-and-compression)
+
+### Fix: API answers right after start, responses are compressed (issue #485)
+- [`main.py`](backend/app/main.py): the startup sync of tags and correspondents runs in a background thread. Before, UI and health check waited until every Paperless timeout had passed.
+- JSON and frontend files are sent with gzip. PDFs and event streams (status, chat) are not touched.
+- Tests: `test_startup_and_compression.py`.
+
+## 2026-12-26 (branch: fix/sync-watermark-and-deleted)
+
+### Fix: document sync no longer misses changes or re-checks deleted documents (issue #484)
+- [`sync_operations.py`](backend/app/services/documents/sync_operations.py): `last_synced_at` is the start of the walk instead of its end, so a document changed during the sync is picked up by the next incremental run.
+- `page_only`, a start page above 1 and `insert_only` (used by "Continue processing") do not move `last_synced_at` any more: they leave changes to existing documents behind.
+- `mark_missing` asks Paperless only about documents that are not marked as deleted yet, and no longer loads their OCR text.
+- Tests: `test_sync_watermark.py`.
+
+## 2026-12-26 (branch: fix/search-source-filter)
+
+### Fix: source filter in search and chat, lighter overview queries (issue #482, #483)
+- [`embedding_operations.py`](backend/app/services/documents/embedding_operations.py), [`chat.py`](backend/app/services/ai/chat.py): the source is a filter condition of the vector search. Before, hits of the wrong source were dropped from the nearest N, which could leave nothing.
+- Reranking keeps words with umlauts whole.
+- Duplicates, similar documents, similar metadata and search no longer load the OCR text (`load_only`). One document missing in Paperless no longer discards the remote data of all similar documents.
+- Tests: `test_metadata_queries.py`.
+
+## 2026-12-26 (branch: fix/chat-streaming-display)
+
+### Fix: chat shows the answer while it is written and names stream errors (issue #479)
+- [`useChatSession.ts`](frontend/src/composables/useChatSession.ts): tokens were appended to the plain object instead of the reactive entry, so nothing was rendered until the end. The same applied to the follow-up loading and error states.
+- [`chatStream.ts`](frontend/src/services/chatStream.ts): `event: error` from the backend is shown. Partial text stays visible, marked as incomplete.
+- Questions without an answer (stopped, failed) are no longer sent as history.
+- Tests: three in `useChatSession.test.ts`, one in `chatStream.test.ts`.
+
+## 2026-12-26 (branch: fix/document-detail-status-query)
+
+### Fix: document detail no longer multiplies rows and counts skipped page notes (issue #478)
+- [`read_models.py`](backend/app/services/documents/read_models.py): one aggregate per table instead of a five-way join (pages x notes x suggestions x audits). In-memory SQLite, 200 pages: 1380 ms before, about 5 ms after.
+- `PAGE_NOTE_DONE_STATUSES` in [`models.py`](backend/app/models.py) is shared by the detail view and the pipeline planner, so a document with an empty page no longer stays at N-1/N.
+- Tests: `test_document_detail_status.py`.
+
+## 2026-12-26 (branch: fix/documents-list-server-filters)
+
+### Fix: analysis and model filters cover the whole library, calmer search (issue #480, #481)
+- [`documents.py`](backend/app/routes/documents.py): new list parameters `analysis_status` and `model`. The document list filtered these in the browser, so only the current page was searched and the count was wrong.
+- [`useDocumentsCatalog.ts`](frontend/src/composables/useDocumentsCatalog.ts): every filter change starts at page 1; before, only the search did. The review queue uses the same server filters, `useVisibleDocuments` is gone.
+- [`useDebouncedModel.ts`](frontend/src/composables/useDebouncedModel.ts): search and model fields send one request after a pause in typing (300 ms), on Enter or when cleared.
+- The list shows a placeholder while loading instead of "No documents available yet", and names the filters as the reason when they match nothing.
+- Builds on the branch `fix/documents-list-filters` (#477).
+- Tests: `test_documents_routes.py`, `useDocumentsCatalog.test.ts`, `DocumentsFiltersPanel.test.ts`, `DocumentsView.integration.test.ts`.
+
+## 2026-12-26 (branch: fix/documents-list-filters)
+
+### Fix: document search, date range and date sorting reach Paperless (issue #477)
+- [`paperless.py`](backend/app/services/integrations/paperless.py): Paperless ignores unknown parameters without an error, so `q`, `document_date__gte/lte` and `ordering=date` never had an effect. They are now sent as `title_content`, `created__date__gt/lt` (shifted by one day, available in old and new versions) and `created`. `#123` searches by id.
+- [`read_models.py`](backend/app/services/documents/read_models.py): the local "No correspondent" list applies tag, date range, search and date sorting instead of dropping them.
+- Tests: `test_documents_list_filters.py`.
 
 ## 2026-12-19 (branch: fix/page-notes-skipped-complete)
 

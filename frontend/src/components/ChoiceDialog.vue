@@ -4,9 +4,14 @@
     class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 px-4"
   >
     <div
-      class="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+      ref="dialogRef"
+      role="dialog"
+      aria-modal="true"
+      :aria-labelledby="titleId"
+      tabindex="-1"
+      class="w-full max-w-lg outline-none rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
     >
-      <div class="text-base font-semibold text-slate-900 dark:text-slate-100">
+      <div :id="titleId" class="text-base font-semibold text-slate-900 dark:text-slate-100">
         {{ title }}
       </div>
       <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
@@ -37,7 +42,10 @@
 </template>
 
 <script setup lang="ts">
-withDefaults(
+import { useId } from 'vue'
+import { useDialog } from '../composables/useDialog'
+
+const props = withDefaults(
   defineProps<{
     open: boolean
     title: string
@@ -53,5 +61,11 @@ withDefaults(
   },
 )
 
-defineEmits<{ primary: []; secondary: []; cancel: [] }>()
+const emit = defineEmits<{ primary: []; secondary: []; cancel: [] }>()
+
+const titleId = useId()
+const { dialogRef } = useDialog(
+  () => props.open,
+  () => emit('cancel'),
+)
 </script>

@@ -173,6 +173,31 @@ describe('streamChat', () => {
     expect(errors).toEqual([])
   })
 
+  it('reports an error event instead of treating the answer as cut off', async () => {
+    vi.resetModules()
+    vi.doMock('../api/generated/client', () => ({
+      getChatStreamChatStreamPostUrl: () => '/api/chat/stream',
+    }))
+    const streamChat = await loadStreamChat()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            toStream(['data: {"token":"Hel"}\n\n', 'event: error\ndata: {"error":"model offline"}\n\n']),
+            { status: 200 },
+          ),
+      ),
+    )
+
+    const onDone = vi.fn()
+    const errors: string[] = []
+    await streamChat({ question: 'q' }, () => undefined, onDone, (err) => errors.push(err))
+
+    expect(errors).toEqual(['model offline'])
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
   it('falls back to collected tokens when done event is missing', async () => {
     vi.resetModules()
     vi.doMock('../api/generated/client', () => ({

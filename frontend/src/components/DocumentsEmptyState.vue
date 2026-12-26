@@ -1,5 +1,18 @@
 <template>
   <section
+    v-if="mode === 'loading'"
+    class="mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+    role="status"
+  >
+    <span class="sr-only">Loading documents</span>
+    <div
+      v-for="row in 6"
+      :key="row"
+      class="my-2 h-9 animate-pulse rounded-md bg-slate-100 dark:bg-slate-800"
+    />
+  </section>
+  <section
+    v-else
     class="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900"
   >
     <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -38,7 +51,7 @@
 import { computed } from 'vue'
 
 const props = defineProps<{
-  mode?: 'filtered' | 'running_only' | 'empty' | 'error'
+  mode?: 'loading' | 'filtered' | 'running_only' | 'empty' | 'error'
 }>()
 
 defineEmits<{

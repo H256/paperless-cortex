@@ -4,7 +4,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, load_only, selectinload
 
 from app.models import Correspondent, Document, DocumentType, Tag
 from app.services.search import vector_store
@@ -80,6 +80,7 @@ def aggregate_similar_metadata(
     docs = (
         db.query(Document)
         .options(
+            load_only(Document.title, Document.correspondent_id, Document.document_type_id),
             selectinload(Document.tags).load_only(Tag.name),
             selectinload(Document.correspondent).load_only(Correspondent.name),
             selectinload(Document.document_type).load_only(DocumentType.name),

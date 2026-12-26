@@ -329,6 +329,9 @@ def answer_question(
     filter_payload: dict[str, Any] = {"must_not": [{"key": "type", "match": {"value": "doc"}}]}
     if doc_id is not None:
         filter_payload.setdefault("must", []).append({"key": "doc_id", "match": {"value": doc_id}})
+    if source:
+        # Filtering the nearest hits afterwards returns nothing when they are all from the other source.
+        filter_payload.setdefault("must", []).append({"key": "source", "match": {"value": source}})
     raw = search_points(settings, vector, limit=max(3, top_k * 3), filter_payload=filter_payload)
     hits = raw.get("result", []) or []
     if source:
