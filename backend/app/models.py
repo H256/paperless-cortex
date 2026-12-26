@@ -140,6 +140,10 @@ class DocumentSuggestion(Base):
     document: Mapped[Document] = relationship()
 
 
+# "skipped" (empty page) is final as well: such a page never gets an "ok" note.
+PAGE_NOTE_DONE_STATUSES = ("ok", "skipped")
+
+
 class DocumentPageNote(Base):
     __tablename__ = "document_page_notes"
 
