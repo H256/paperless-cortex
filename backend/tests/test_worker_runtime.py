@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from app.config import load_settings
+from app.services.pipeline import worker_dispatch
 from app.services.pipeline.worker_dispatch import build_dispatch_handler
 from app.services.pipeline.worker_runtime import (
     dispatch_worker_task,
@@ -84,7 +86,7 @@ def test_dispatch_worker_task_routes_vision_ocr_force_flag() -> None:
     calls: list[tuple[str, Any]] = []
 
     dispatch_worker_task(
-        settings=object(),
+        settings=load_settings(),
         db=object(),
         task_type="vision_ocr",
         doc_id=7,
@@ -104,7 +106,7 @@ def test_dispatch_worker_task_uses_handler_before_full_fallback() -> None:
     calls: list[str] = []
 
     dispatch_worker_task(
-        settings=object(),
+        settings=load_settings(),
         db=object(),
         task_type="sync",
         doc_id=5,
@@ -118,34 +120,146 @@ def test_dispatch_worker_task_uses_handler_before_full_fallback() -> None:
     assert calls == ["handler"]
 
 
-def test_build_dispatch_handler_routes_cleanup_texts_options() -> None:
+def test_build_dispatch_handler_routes_cleanup_texts_options(
+    monkeypatch: Any,
+) -> None:
     calls: list[dict[str, Any]] = []
 
+    def _reclean_page_texts(
+        _db: Any,
+        _settings: Any,
+        *,
+        doc_id: int | None = None,
+        source: str | None = None,
+        clear_first: bool = False,
+    ) -> None:
+        calls.append({"doc_id": doc_id, "source": source, "clear_first": clear_first})
+
+    monkeypatch.setattr(worker_dispatch, "reclean_page_texts", _reclean_page_texts)
+
     handler = build_dispatch_handler(
-        settings=object(),
+        settings=load_settings(),
         db=object(),
         task_type="cleanup_texts",
         doc_id=41,
         task={"source": "vision_ocr", "clear_first": True},
         run_id=9,
-        process_sync_only_fn=lambda *_args: None,
-        process_evidence_index_fn=lambda *_args, **_kwargs: None,
-        process_embeddings_paperless_fn=lambda *_args, **_kwargs: None,
-        process_embeddings_vision_fn=lambda *_args, **_kwargs: None,
-        process_similarity_index_fn=lambda *_args: None,
-        process_cleanup_texts_fn=lambda _settings, _db, doc_id, **kwargs: calls.append(
-            {"doc_id": doc_id, **kwargs}
-        ),
-        process_page_notes_fn=lambda *_args, **_kwargs: None,
-        process_summary_hierarchical_fn=lambda *_args, **_kwargs: None,
-        process_suggestions_paperless_fn=lambda *_args: None,
-        process_suggestions_vision_fn=lambda *_args: None,
-        process_suggest_field_fn=lambda *_args: None,
+        is_cancel_requested_fn=lambda _s: False,
+        get_tags_fn=lambda _s: [],
+        get_correspondents_fn=lambda _s: [],
+        get_document_fn=lambda _s, _i: {},
+        generate_suggestions_fn=lambda *_a, **_k: {},
+        persist_suggestions_fn=lambda *_a, **_k: None,
+        generate_field_variants_fn=lambda *_a, **_k: {},
+        upsert_suggestion_fn=lambda *_a, **_k: None,
+        audit_suggestion_run_fn=lambda *_a, **_k: None,
     )
 
     assert handler is not None
     handler()
     assert calls == [{"doc_id": 41, "source": "vision_ocr", "clear_first": True}]
+
+
+def test_build_dispatch_handler_routes_producer_task_types(
+    monkeypatch: Any,
+) -> None:
+    """Producers enqueue page_notes_paperless/page_notes_vision/summary_hierarchical/
+    embeddings_paperless; each must route to its dedicated handler (not the
+    full-document fallback) with the correct source/mode."""
+    calls: list[dict[str, Any]] = []
+
+    def _page_notes(
+        _settings: Any,
+        _db: Any,
+        doc_id: int,
+        source: str,
+        *,
+        run_id: int | None = None,
+        is_cancel_requested_fn: Any = None,
+    ) -> None:
+        calls.append({"fn": "page_notes", "doc_id": doc_id, "source": source})
+
+    def _summary(
+        _settings: Any,
+        _db: Any,
+        doc_id: int,
+        source: str,
+        *,
+        run_id: int | None = None,
+    ) -> None:
+        calls.append({"fn": "summary", "doc_id": doc_id, "source": source})
+
+    def _embeddings(
+        _settings: Any,
+        _db: Any,
+        doc_id: int,
+        *,
+        is_cancel_requested_fn: Any = None,
+        run_id: int | None = None,
+        embeddings_mode: str | None = None,
+    ) -> None:
+        calls.append({"fn": "embeddings", "doc_id": doc_id, "mode": embeddings_mode})
+
+    monkeypatch.setattr(worker_dispatch, "process_page_notes", _page_notes)
+    monkeypatch.setattr(worker_dispatch, "process_summary_hierarchical", _summary)
+    monkeypatch.setattr(worker_dispatch, "process_embeddings_paperless", _embeddings)
+
+    def _build(task_type: str, task: dict[str, Any]) -> Any:
+        return build_dispatch_handler(
+            settings=load_settings(),
+            db=object(),
+            task_type=task_type,
+            doc_id=41,
+            task=task,
+            run_id=9,
+            is_cancel_requested_fn=lambda _s: False,
+            get_tags_fn=lambda _s: [],
+            get_correspondents_fn=lambda _s: [],
+            get_document_fn=lambda _s, _i: {},
+            generate_suggestions_fn=lambda *_a, **_k: {},
+            persist_suggestions_fn=lambda *_a, **_k: None,
+            generate_field_variants_fn=lambda *_a, **_k: {},
+            upsert_suggestion_fn=lambda *_a, **_k: None,
+            audit_suggestion_run_fn=lambda *_a, **_k: None,
+        )
+
+    cases = [
+        (
+            "page_notes_paperless",
+            {},
+            {"fn": "page_notes", "doc_id": 41, "source": "paperless_ocr"},
+        ),
+        (
+            "page_notes_vision",
+            {},
+            {"fn": "page_notes", "doc_id": 41, "source": "vision_ocr"},
+        ),
+        (
+            "summary_hierarchical",
+            {"source": "vision_ocr"},
+            {"fn": "summary", "doc_id": 41, "source": "vision_ocr"},
+        ),
+        (
+            "summary_hierarchical",
+            {},
+            {"fn": "summary", "doc_id": 41, "source": "vision_ocr"},
+        ),
+        (
+            "embeddings_paperless",
+            {"embeddings_mode": "both"},
+            {"fn": "embeddings", "doc_id": 41, "mode": "both"},
+        ),
+        (
+            "embeddings_paperless",
+            {},
+            {"fn": "embeddings", "doc_id": 41, "mode": None},
+        ),
+    ]
+    for task_type, task, expected in cases:
+        handler = _build(task_type, task)
+        assert handler is not None, f"missing dispatch handler for {task_type}"
+        handler()
+        assert calls[-1] == expected
 
 
 def _gate_kwargs(
