@@ -3,6 +3,14 @@
 All granular implementation slices and refactors are tracked here.
 `agents.md` keeps only high-level project state.
 
+## 2026-12-26 (branch: fix/upstream-error-handling)
+
+### Fix: stored suggestions load without the vector store, readable error messages (issue #503)
+- [`suggestion_operations.py`](backend/app/services/ai/suggestion_operations.py): an unreachable vector store no longer hides the stored suggestions.
+- [`main.py`](backend/app/main.py): connection errors to Paperless, LLM or vector store answer with 502, unexpected errors with 500, both as JSON and without internal details. Before, the body was plain text.
+- [`orval.ts`](frontend/src/api/orval.ts), [`http.ts`](frontend/src/services/http.ts): an error page that is not JSON, e.g. from a reverse proxy, no longer shows "Unexpected token".
+- Tests: `test_api_error_responses.py`, `test_documents_suggestions_routes.py`, `http.test.ts`.
+
 ## 2026-12-26 (branch: fix/status-stream-hidden-tabs)
 
 ### Fix: app stays usable with many open tabs (issue #501)

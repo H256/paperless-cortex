@@ -4,6 +4,7 @@ import json
 import os
 from typing import Any
 
+import httpx
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -709,3 +710,35 @@ def test_suggest_field_rejects_invalid_or_missing_pages(
     assert response.status_code == 422
     assert "text" not in response.seen
 
+
+
+def test_stored_suggestions_load_without_vector_store(api_client: Any, monkeypatch: Any) -> None:
+    from app.routes import documents_suggestions as route_mod
+    from app.services.integrations import paperless
+    from app.services.search import similarity
+
+    monkeypatch.setattr(paperless, "get_document", lambda _settings, doc_id: {"id": doc_id})
+    monkeypatch.setattr(route_mod, "get_cached_tags", lambda _settings: [])
+    monkeypatch.setattr(route_mod, "get_cached_correspondents", lambda _settings: [])
+
+    engine = create_engine(os.environ["DATABASE_URL"], connect_args={"check_same_thread": False})
+    with Session(engine) as db:
+        db.add(Document(id=720, title="Doc 720", content="Inhalt"))
+        db.add(
+            DocumentSuggestion(
+                doc_id=720, source="paperless_ocr", payload=json.dumps({"title": "Stored"})
+            )
+        )
+        db.commit()
+
+    def _unreachable(*_args: Any, **_kwargs: Any) -> None:
+        raise httpx.ConnectError("refused")
+
+    monkeypatch.setattr(similarity, "fetch_doc_point_vector", _unreachable)
+
+    response = api_client.get("/documents/720/suggestions", params={"include_similar": True})
+
+    assert response.status_code == 200
+    suggestions = response.json()["suggestions"]
+    assert suggestions["paperless_ocr"]["title"] == "Stored"
+    assert "similar_docs" not in suggestions

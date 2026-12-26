@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
 from fastapi import HTTPException, Query
+from fastapi.testclient import TestClient
 
 from app.exceptions import DocumentNotFoundError
 
@@ -80,3 +82,27 @@ def test_validation_error_response_includes_error_code_and_request_context(
     assert payload["request_id"] == "req-validation"
     assert payload["correlation_id"] == "corr-validation"
     assert isinstance(payload["detail"], list)
+
+
+def test_unreachable_service_and_unexpected_errors_are_json(api_client: Any) -> None:
+    import app.main as main
+
+    def _raise_connect_error() -> None:
+        raise httpx.ConnectError("[Errno 111] connection to 10.0.0.5 refused")
+
+    def _raise_unexpected() -> None:
+        raise KeyError("secret internals")
+
+    main.api.add_api_route("/_test/upstream-error", _raise_connect_error, methods=["GET"])
+    main.api.add_api_route("/_test/unexpected-error", _raise_unexpected, methods=["GET"])
+    client = TestClient(api_client.app, raise_server_exceptions=False)
+
+    upstream = client.get("/_test/upstream-error")
+    assert upstream.status_code == 502
+    assert upstream.json()["error_code"] == "UPSTREAM_ERROR"
+    assert "10.0.0.5" not in upstream.text
+
+    unexpected = client.get("/_test/unexpected-error")
+    assert unexpected.status_code == 500
+    assert unexpected.json()["error_code"] == "INTERNAL_SERVER_ERROR"
+    assert "secret" not in unexpected.text

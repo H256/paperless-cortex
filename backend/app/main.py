@@ -317,6 +317,34 @@ async def handle_http_error(_request: Request, exc: StarletteHTTPException) -> J
     )
 
 
+@api.exception_handler(httpx.HTTPError)
+async def handle_upstream_error(_request: Request, exc: httpx.HTTPError) -> JSONResponse:
+    log_event(
+        logger,
+        logging.ERROR,
+        "Upstream error response",
+        status_code=502,
+        error_code="UPSTREAM_ERROR",
+        error_message=str(exc),
+        error_class=exc.__class__.__name__,
+    )
+    return _error_response(
+        status_code=502,
+        detail="A connected service (Paperless, LLM or vector store) did not answer as expected.",
+        error_code="UPSTREAM_ERROR",
+    )
+
+
+@api.exception_handler(Exception)
+async def handle_unexpected_error(_request: Request, _exc: Exception) -> JSONResponse:
+    """Answer with JSON like every other error; Starlette still logs the traceback."""
+    return _error_response(
+        status_code=500,
+        detail="Unexpected server error. Details are in the server log.",
+        error_code="INTERNAL_SERVER_ERROR",
+    )
+
+
 @api.exception_handler(RequestValidationError)
 async def handle_validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
     log_event(
