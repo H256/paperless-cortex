@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-nowrap items-center gap-1 text-xs text-slate-400 whitespace-nowrap">
+  <div class="flex flex-nowrap items-center gap-1 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
     <template v-if="missingItems.length">
       <div
         v-for="item in missingItems"
@@ -12,7 +12,7 @@
       </div>
       <div
         v-if="fulfilledCount > 0"
-        class="inline-flex items-center gap-1 text-xs font-semibold text-slate-400"
+        class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400"
         :title="fulfilledTooltip"
       >
         +{{ fulfilledCount }}

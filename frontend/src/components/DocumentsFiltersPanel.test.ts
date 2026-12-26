@@ -21,6 +21,14 @@ const baseProps = {
 const buttonByLabel = (wrapper: ReturnType<typeof mount>, label: string) =>
   wrapper.findAll('button').find((button) => button.text().startsWith(label))
 
+it('connects every filter field with its label', () => {
+  const wrapper = mount(DocumentsFiltersPanel, { props: { ...baseProps, dateFrom: '2026-01-01' } })
+  const fields = wrapper.findAll<HTMLInputElement | HTMLSelectElement>('input, select')
+  expect(fields).toHaveLength(10)
+  for (const field of fields) expect(field.element.labels?.length, field.html()).toBe(1)
+  wrapper.unmount()
+})
+
 describe('DocumentsFiltersPanel presets', () => {
   it('offers the no-correspondent and import-date presets with their shortcuts', () => {
     const wrapper = mount(DocumentsFiltersPanel, { props: baseProps })

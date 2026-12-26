@@ -5,34 +5,34 @@
       data-testid="overview-stats"
     >
       <span title="Documents synced from Paperless (deleted ones stay in Cortex but are not listed)">
-        <span class="text-slate-500">Synced</span>
+        <span class="text-slate-500 dark:text-slate-400">Synced</span>
         <span class="ml-1 font-semibold text-slate-900 dark:text-slate-100">{{ stats.total }}</span>
       </span>
       <span>
-        <span class="text-slate-500">Queued</span>
-        <span class="ml-1 font-semibold text-indigo-600">{{ queuedCount }}</span>
+        <span class="text-slate-500 dark:text-slate-400">Queued</span>
+        <span class="ml-1 font-semibold text-indigo-600 dark:text-indigo-300">{{ queuedCount }}</span>
       </span>
       <span title="Documents with embeddings">
-        <span class="text-slate-500">Embeddings</span>
-        <span class="ml-1 font-semibold text-emerald-600">{{ stats.embeddings }}</span>
+        <span class="text-slate-500 dark:text-slate-400">Embeddings</span>
+        <span class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400">{{ stats.embeddings }}</span>
       </span>
       <span>
-        <span class="text-slate-500">Vision OCR</span>
-        <span class="ml-1 font-semibold text-emerald-600">{{ stats.vision }}</span>
+        <span class="text-slate-500 dark:text-slate-400">Vision OCR</span>
+        <span class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400">{{ stats.vision }}</span>
       </span>
       <span>
-        <span class="text-slate-500">Suggestions</span>
-        <span class="ml-1 font-semibold text-emerald-600">{{ stats.suggestions }}</span>
+        <span class="text-slate-500 dark:text-slate-400">Suggestions</span>
+        <span class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400">{{ stats.suggestions }}</span>
       </span>
       <span>
-        <span class="text-slate-500">Fully processed</span>
+        <span class="text-slate-500 dark:text-slate-400">Fully processed</span>
         <span class="ml-1 font-semibold text-emerald-700 dark:text-emerald-400">{{
           stats.fully_processed
         }}</span>
       </span>
       <span>
-        <span class="text-slate-500">Pending</span>
-        <span class="ml-1 font-semibold text-amber-600">{{ stats.unprocessed }}</span>
+        <span class="text-slate-500 dark:text-slate-400">Pending</span>
+        <span class="ml-1 font-semibold text-amber-700 dark:text-amber-400">{{ stats.unprocessed }}</span>
       </span>
     </div>
     <div

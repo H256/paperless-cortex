@@ -5,7 +5,7 @@
     <a
       v-if="hrefFor()"
       :href="hrefFor() ?? undefined"
-      class="block text-sm font-semibold text-slate-900 after:absolute after:inset-0 after:content-[''] dark:text-slate-100"
+      class="block text-sm font-semibold text-slate-900 [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] dark:text-slate-100"
       @click="onNavigate($event, 'open')"
     >
       {{ doc.title || `Document ${doc.id ?? '-'}` }}
@@ -13,7 +13,7 @@
     <button
       v-else
       type="button"
-      class="block w-full text-left text-sm font-semibold text-slate-900 after:absolute after:inset-0 after:content-[''] dark:text-slate-100"
+      class="block w-full text-left text-sm font-semibold text-slate-900 [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] dark:text-slate-100"
       @click="emit('open', doc.id)"
     >
       {{ doc.title || `Document ${doc.id ?? '-'}` }}

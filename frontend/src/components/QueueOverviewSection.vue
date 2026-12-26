@@ -11,7 +11,7 @@
         <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
           {{ shouldAutoRefreshQueue ? 'Auto-refresh active (5s).' : 'Auto-refresh idle.' }}
           Last update: {{ formatRelativeTime(lastRefreshedAt) }}
-          <span class="opacity-70">({{ formatDateTime(lastRefreshedAt) || '-' }})</span>
+          <span>({{ formatDateTime(lastRefreshedAt) || '-' }})</span>
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -69,7 +69,7 @@
         class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
         <div
-          class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+          class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
         >
           {{ card.label }}
         </div>

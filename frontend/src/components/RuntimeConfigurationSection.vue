@@ -16,7 +16,7 @@
       <div
         class="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200"
       >
-        <div class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+        <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           URLs
         </div>
         <dl class="mt-3 space-y-2">
@@ -74,7 +74,7 @@
       <div
         class="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200"
       >
-        <div class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+        <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Models
         </div>
         <dl class="mt-3 space-y-2">

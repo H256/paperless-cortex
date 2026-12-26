@@ -3,6 +3,16 @@
 All granular implementation slices and refactors are tracked here.
 `agents.md` keeps only high-level project state.
 
+## 2026-12-26 (branch: fix/responsive-layout-a11y)
+
+### Fix: long titles wrap, wider search field, readable contrast, connected labels (issue #502, #504)
+- Long titles without spaces (file names) wrap in list, cards, detail header and metadata. They widened the page by up to 1084 px. The dashboard fits on phones.
+- Search and chat: the input has its own row. In the search only 69 px were left at 1280 px width.
+- Small text uses `slate-500` on light and `slate-400` on dark backgrounds; it was at 2.4 to 2.6:1.
+- The detail header calls the Paperless change date "Modified"; it was labelled "Synced at".
+- Fields in filters, search, chat, PDF viewer, logs, pages and similar documents have a connected label.
+- Tests: `smoke.spec.ts` (page width at three sizes), `DocumentsFiltersPanel.test.ts`.
+
 ## 2026-12-26 (branch: fix/ci-split-github-forgejo)
 
 ### CI: separate workflows for Forgejo and GitHub, checks on master are green again (issue #489)

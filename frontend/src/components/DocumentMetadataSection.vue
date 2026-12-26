@@ -2,7 +2,7 @@
   <section
     class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
   >
-    <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Metadata</div>
+    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Metadata</div>
     <div v-if="statusCards?.length" class="mt-3 grid gap-3 md:grid-cols-2">
       <div
         v-for="card in statusCards"
@@ -32,18 +32,18 @@
         ]"
       >
         <dt
-          class="text-xs font-semibold uppercase tracking-wide text-slate-400"
+          class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
           :class="row.align === 'right' ? 'text-right' : ''"
         >
           {{ row.label }}
         </dt>
         <dd
-          class="mt-1 text-sm text-slate-900 break-words dark:text-slate-100"
+          class="mt-1 text-sm text-slate-900 [overflow-wrap:anywhere] dark:text-slate-100"
           :class="row.align === 'right' ? 'text-right' : ''"
         >
           <template v-if="row.label === 'Notes'">
             <details class="group">
-              <summary class="cursor-pointer text-xs font-semibold text-slate-500">
+              <summary class="cursor-pointer text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Show notes
               </summary>
               <div
@@ -52,7 +52,7 @@
               >
                 {{ row.value }}
               </div>
-              <div v-else class="mt-2 text-xs text-slate-400">No notes</div>
+              <div v-else class="mt-2 text-xs text-slate-500 dark:text-slate-400">No notes</div>
             </details>
           </template>
           <template v-else>
@@ -62,7 +62,7 @@
             >{{
               row.value
             }}</span>
-            <span v-else class="text-xs text-slate-400">-</span>
+            <span v-else class="text-xs text-slate-500 dark:text-slate-400">-</span>
             <div
               v-if="row.pendingValue"
               class="mt-1 text-xs font-semibold text-rose-700 dark:text-rose-300"

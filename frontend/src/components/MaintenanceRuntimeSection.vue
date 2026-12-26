@@ -26,19 +26,19 @@
     >
       <div class="grid gap-2 md:grid-cols-3">
         <div>
-          <div class="text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">State</div>
+          <div class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">State</div>
           <div class="font-semibold">
             {{ workerLockStatus?.has_lock ? 'Lock set' : 'No lock' }}
           </div>
         </div>
           <div>
-            <div class="text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">Owner</div>
+            <div class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Owner</div>
             <div class="font-mono text-xs break-all">
               {{ workerLockStatus?.owner || '-' }}
             </div>
           </div>
         <div>
-          <div class="text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">TTL</div>
+          <div class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">TTL</div>
           <div class="font-semibold">
             {{ workerLockStatusTtlLabel }}
           </div>
