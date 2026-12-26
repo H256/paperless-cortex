@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from app.config import load_settings
 from app.services.ai.chat import MAX_HISTORY_CHARS, MAX_HISTORY_TURNS, answer_question
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 
 def test_answer_question_enriches_citations_with_evidence(monkeypatch: Any) -> None:
@@ -381,7 +384,7 @@ def test_answer_question_stream_emits_error_event_on_llm_failure(monkeypatch: An
     monkeypatch.setattr("app.services.ai.chat._load_prompt", lambda _s: "{question}")
     monkeypatch.setattr("app.services.ai.chat.resolve_evidence_matches", lambda *_a, **_k: [])
 
-    def _stream_chat(_s, **_kw):
+    def _stream_chat(_s: Any, **_kw: Any) -> Iterator[str]:
         yield "tok"
         raise TimeoutError("stream timed out")
 
@@ -420,7 +423,7 @@ def test_answer_question_stream_emits_done_on_success(monkeypatch: Any) -> None:
 
     captured_timeout: list[float | None] = []
 
-    def _stream_chat(_s, *, timeout: float | None = None, **_kw):
+    def _stream_chat(_s: Any, *, timeout: float | None = None, **_kw: Any) -> Iterator[str]:
         captured_timeout.append(timeout)
         yield "hello "
         yield "world"

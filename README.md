@@ -200,7 +200,9 @@ ORVAL_API_URL=http://localhost:8000/api/openapi.json npm run api:generate
 ## Versioning (with CI)
 The root `VERSION` file is the source of truth.
 
-CI is enabled: canonical workflow definitions live in `.github/workflows/` (GitHub-Actions syntax) and are mirrored into `.gitea/workflows/` — the directory ForgeJO's Actions reads — by `python scripts/sync_gitea_workflows.py` (parity enforced by `backend/tests/test_gitea_workflow_parity.py`). The three workflows cover backend (ruff/mypy/pytest), frontend (lint/tsc/coverage/build), and quality gates.
+CI is defined separately for each platform:
+- `.forgejo/workflows/` runs on our Forgejo runners (label `docker`): `backend.yml` (ruff, mypy, pytest, OpenAPI sync) and `frontend.yml` (lint, types, coverage, build, E2E smoke). Forgejo ignores `.github/workflows` as soon as this directory exists.
+- `.github/workflows/` runs on GitHub's `ubuntu-latest`. It also builds the Docker image and runs the backend-connected E2E smoke test, which the Forgejo runners do not do.
 
 ```bash
 python scripts/sync_version.py

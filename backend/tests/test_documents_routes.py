@@ -519,7 +519,7 @@ def test_list_documents_review_status_paging_does_not_rewalk(
 
     call_count = 0
 
-    def _fake_list_cached(*args, **kwargs):
+    def _fake_list_cached(*args: Any, **kwargs: Any) -> dict[str, Any]:
         nonlocal call_count
         call_count += 1
         return {

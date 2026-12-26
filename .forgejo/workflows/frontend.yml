@@ -1,0 +1,42 @@
+# CI for our Forgejo runners, see backend.yml.
+name: Frontend
+
+on:
+  push:
+    branches: [master]
+    paths: &paths
+      - "frontend/**"
+      - "backend/openapi.json"
+      - ".forgejo/workflows/frontend.yml"
+  pull_request:
+    paths: *paths
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: docker
+    container: node:22-trixie
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Type-check
+        run: npm run type-check
+      - name: Unit tests with coverage gate
+        run: npm run test:coverage
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      # Builds the app itself (webServer in playwright.smoke.config.ts).
+      - name: Build and E2E smoke
+        run: npm run e2e:smoke

@@ -100,7 +100,7 @@ def _resolve_host_ips(host: str) -> list[ipaddress.IPv4Address | ipaddress.IPv6A
     ips = []
     for info in infos:
         try:
-            ips.append(ipaddress.ip_address(info[4][0].split("%")[0]))
+            ips.append(ipaddress.ip_address(str(info[4][0]).split("%")[0]))
         except ValueError:
             continue
     return ips

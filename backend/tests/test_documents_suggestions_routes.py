@@ -662,7 +662,7 @@ def _suggest_field_with_pages(
         f"/documents/{doc_id}/suggestions/field?priority=true",
         json={"field": "title", "count": 1, **request_extra},
     )
-    response.seen = seen  # type: ignore[attr-defined]
+    response.seen = seen
     return response
 
 
@@ -707,5 +707,5 @@ def test_suggest_field_rejects_invalid_or_missing_pages(
         api_client, monkeypatch, 833, {"source": "vision_ocr", "pages": pages}
     )
     assert response.status_code == 422
-    assert "text" not in response.seen  # type: ignore[attr-defined]
+    assert "text" not in response.seen
 

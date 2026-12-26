@@ -28,7 +28,7 @@ from app.models import Base  # noqa: E402
 # production code paths (or even talk to real services) instead of the mocked ones.
 # `load_dotenv` never overrides variables that are already set, so everything the
 # tests rely on is set explicitly in `_set_test_env` or by the individual test.
-_app_config._load_env = lambda _repo_root: None
+_app_config._load_env = lambda repo_root: None
 
 
 def _set_test_env(db_path: Path) -> None:
@@ -103,7 +103,7 @@ def posix_bash() -> str:
             continue
         if result.returncode == 0 and result.stdout.strip() == "ok":
             return candidate
-    pytest.skip("no working POSIX bash available")
+    raise pytest.skip.Exception("no working POSIX bash available")
 
 
 @pytest.fixture()

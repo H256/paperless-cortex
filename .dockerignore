@@ -9,7 +9,7 @@
 .git
 .gitignore
 .github
-.gitea
+.forgejo
 
 # Local environment / session (real secrets)
 .env
