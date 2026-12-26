@@ -10,6 +10,13 @@ All granular implementation slices and refactors are tracked here.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
 
+## 2026-12-26 (branch: fix/document-detail-status-query)
+
+### Fix: document detail no longer multiplies rows and counts skipped page notes (issue #478)
+- [`read_models.py`](backend/app/services/documents/read_models.py): one aggregate per table instead of a five-way join (pages x notes x suggestions x audits). In-memory SQLite, 200 pages: 1380 ms before, about 5 ms after.
+- `PAGE_NOTE_DONE_STATUSES` in [`models.py`](backend/app/models.py) is shared by the detail view and the pipeline planner, so a document with an empty page no longer stays at N-1/N.
+- Tests: `test_document_detail_status.py`.
+
 ## 2026-12-26 (branch: fix/documents-list-server-filters)
 
 ### Fix: analysis and model filters cover the whole library, calmer search (issue #480, #481)
