@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { nextTick, onMounted, reactive, ref } from 'vue'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 let DocumentsView: unknown
@@ -53,6 +53,8 @@ const documents = ref([
   },
 ])
 const documentsError = ref(false)
+const documentsLoading = ref(false)
+const hasFilters = ref(false)
 // Expose the catalog refs so tests can assert the restored filter state.
 const catalogRefs = {
   selectedReviewStatus: ref<'all' | 'unreviewed' | 'reviewed' | 'needs_review'>('all'),
@@ -80,7 +82,10 @@ vi.mock('../composables/useDocumentsCatalog', () => ({
     dateFrom: ref(''),
     dateTo: ref(''),
     searchQuery: catalogRefs.searchQuery,
-    documentsLoading: ref(false),
+    analysisFilter: catalogRefs.analysisFilter,
+    modelFilter: ref(''),
+    hasFilters,
+    documentsLoading,
     documentsError,
     refetchDocuments: refetchDocumentsMock,
   }),
@@ -126,12 +131,6 @@ vi.mock('../composables/useProcessingMetrics', () => ({
 vi.mock('../composables/usePaperlessBaseUrl', () => ({
   usePaperlessBaseUrl: () => ({
     paperlessBaseUrl: ref('http://paperless.local'),
-  }),
-}))
-
-vi.mock('../composables/useVisibleDocuments', () => ({
-  useVisibleDocuments: () => ({
-    visibleDocuments: computed(() => documents.value),
   }),
 }))
 
@@ -207,6 +206,8 @@ describe('DocumentsView', () => {
     route.query = {}
     route.fullPath = '/documents?page=3&view=cards'
     documentsError.value = false
+    documentsLoading.value = false
+    hasFilters.value = false
     catalogRefs.page.value = 1
     catalogRefs.selectedReviewStatus.value = 'all'
     catalogRefs.analysisFilter.value = 'all'
@@ -420,6 +421,33 @@ describe('DocumentsView', () => {
 
     await wrapper.get('[data-test="clear-all"]').trigger('click')
     expect(clearLastPresetMock).toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('shows a placeholder while loading, then why the list is empty', async () => {
+    documents.value = []
+    documentsLoading.value = true
+    const wrapper = mount(DocumentsView as never, {
+      global: {
+        stubs: {
+          DocumentsHeaderSection: true,
+          DocumentsFiltersPanel: true,
+          DocumentsActiveFiltersStrip: true,
+          DocumentsQuickControls: true,
+          DocumentsTable: true,
+        },
+      },
+    })
+    expect(wrapper.text()).toContain('Loading documents')
+    expect(wrapper.text()).not.toContain('No documents')
+
+    documentsLoading.value = false
+    await nextTick()
+    expect(wrapper.text()).toContain('No documents available yet')
+
+    hasFilters.value = true
+    await nextTick()
+    expect(wrapper.text()).toContain('No documents match current filters')
     wrapper.unmount()
   })
 })

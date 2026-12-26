@@ -14,11 +14,8 @@ export type ReviewListRequest = {
   include_summary_preview?: boolean
   review_status?: string
   issue_date_is_import_date?: boolean
-}
-
-export type ReviewClientFilter = {
-  analysis: 'all' | 'analyzed' | 'not_analyzed'
-  model: string
+  analysis_status?: 'all' | 'analyzed' | 'not_analyzed'
+  model?: string | null
 }
 
 export type ReviewQueueState = {
@@ -30,7 +27,6 @@ export type ReviewQueueState = {
   shrinking: boolean
   /** Request used to load the list; null disables paging beyond the stored ids. */
   request: ReviewListRequest | null
-  clientFilter: ReviewClientFilter
   /** No further documents were found after the last loaded one. */
   exhaustedNext: boolean
   /** Ids whose list row already had suggestions (safe to prefetch without generating). */
@@ -66,8 +62,6 @@ export const normalizeIds = (ids: unknown): number[] => {
   return out
 }
 
-const defaultClientFilter = (): ReviewClientFilter => ({ analysis: 'all', model: '' })
-
 /** Build a queue state; paging is only possible when a list request is provided. */
 export const createReviewQueueState = (
   ids: Array<number | null | undefined>,
@@ -81,7 +75,6 @@ export const createReviewQueueState = (
     totalPages: options.totalPages ?? page,
     shrinking: options.shrinking ?? false,
     request: options.request ?? null,
-    clientFilter: options.clientFilter ?? defaultClientFilter(),
     exhaustedNext: options.exhaustedNext ?? false,
     suggestionIds: normalizeIds(options.suggestionIds ?? []),
     savedAt: Date.now(),
@@ -117,7 +110,6 @@ export const loadReviewQueueState = (): ReviewQueueState | null => {
         totalPages: Number(parsed.totalPages) || 1,
         shrinking: Boolean(parsed.shrinking),
         request: parsed.request ?? null,
-        clientFilter: { ...defaultClientFilter(), ...parsed.clientFilter },
         exhaustedNext: Boolean(parsed.exhaustedNext),
         suggestionIds: normalizeIds(parsed.suggestionIds),
       })

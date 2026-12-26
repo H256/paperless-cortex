@@ -17,6 +17,23 @@ All granular implementation slices and refactors are tracked here.
 - `PAGE_NOTE_DONE_STATUSES` in [`models.py`](backend/app/models.py) is shared by the detail view and the pipeline planner, so a document with an empty page no longer stays at N-1/N.
 - Tests: `test_document_detail_status.py`.
 
+## 2026-12-26 (branch: fix/documents-list-server-filters)
+
+### Fix: analysis and model filters cover the whole library, calmer search (issue #480, #481)
+- [`documents.py`](backend/app/routes/documents.py): new list parameters `analysis_status` and `model`. The document list filtered these in the browser, so only the current page was searched and the count was wrong.
+- [`useDocumentsCatalog.ts`](frontend/src/composables/useDocumentsCatalog.ts): every filter change starts at page 1; before, only the search did. The review queue uses the same server filters, `useVisibleDocuments` is gone.
+- [`useDebouncedModel.ts`](frontend/src/composables/useDebouncedModel.ts): search and model fields send one request after a pause in typing (300 ms), on Enter or when cleared.
+- The list shows a placeholder while loading instead of "No documents available yet", and names the filters as the reason when they match nothing.
+- Builds on the branch `fix/documents-list-filters` (#477).
+- Tests: `test_documents_routes.py`, `useDocumentsCatalog.test.ts`, `DocumentsFiltersPanel.test.ts`, `DocumentsView.integration.test.ts`.
+
+## 2026-12-26 (branch: fix/documents-list-filters)
+
+### Fix: document search, date range and date sorting reach Paperless (issue #477)
+- [`paperless.py`](backend/app/services/integrations/paperless.py): Paperless ignores unknown parameters without an error, so `q`, `document_date__gte/lte` and `ordering=date` never had an effect. They are now sent as `title_content`, `created__date__gt/lt` (shifted by one day, available in old and new versions) and `created`. `#123` searches by id.
+- [`read_models.py`](backend/app/services/documents/read_models.py): the local "No correspondent" list applies tag, date range, search and date sorting instead of dropping them.
+- Tests: `test_documents_list_filters.py`.
+
 ## 2026-12-19 (branch: fix/page-notes-skipped-complete)
 
 ### Fix: page notes with an empty page no longer re-queue forever (doc 2299 stuck at 17/18)

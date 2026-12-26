@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from fastapi import APIRouter, Depends, Response
 
@@ -35,6 +35,7 @@ from app.services.documents.document_stats_cache import (
 )
 from app.services.documents.documents import fetch_pdf_bytes, get_document_or_none
 from app.services.documents.documents_list_cache import (
+    DocumentsPageKey,
     get_cached_documents_page,
     invalidate_documents_list_cache,
 )
@@ -85,9 +86,9 @@ def _documents_list_cache_key(
     include_summary_preview: bool,
     review_status: str,
     issue_date_is_import_date: bool = False,
-) -> tuple[
-    int, int, str | None, int | None, int | None, str | None, str | None, str | None, bool, bool, str, bool
-]:
+    analysis_status: str = "all",
+    model: str = "",
+) -> DocumentsPageKey:
     return (
         int(page),
         int(page_size),
@@ -101,6 +102,8 @@ def _documents_list_cache_key(
         include_summary_preview,
         review_status,
         bool(issue_date_is_import_date),
+        analysis_status,
+        model,
     )
 
 
@@ -121,6 +124,8 @@ def list_documents(
     include_summary_preview: bool = False,
     review_status: str = "all",
     issue_date_is_import_date: bool = False,
+    analysis_status: Literal["all", "analyzed", "not_analyzed"] = "all",
+    model: str | None = None,
     settings: Settings = Depends(get_settings),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
@@ -128,9 +133,30 @@ def list_documents(
 
     The route preserves the upstream Paperless pagination contract for the
     unfiltered path and falls back to local post-filtering when review-status
-    semantics require derived state from the local cache.
+    semantics, the analysis state or the analysis model (case-insensitive part
+    of the name) require derived state from the local cache.
     """
     normalized_review_status = normalize_review_status(review_status)
+    model_needle = (model or "").strip().lower()
+    needs_local_filter = (
+        normalized_review_status != "all"
+        or issue_date_is_import_date
+        or analysis_status != "all"
+        or bool(model_needle)
+    )
+
+    def _matches(row: dict[str, Any]) -> bool:
+        if normalized_review_status != "all" and row.get("review_status") != normalized_review_status:
+            return False
+        if issue_date_is_import_date and not _issue_date_is_import_date(row):
+            return False
+        if analysis_status != "all":
+            analyzed = any(
+                row.get(key) for key in ("has_embeddings", "has_suggestions", "has_vision_pages")
+            )
+            if analyzed != (analysis_status == "analyzed"):
+                return False
+        return model_needle in str(row.get("analysis_model") or "").lower()
 
     def _build_review_full() -> dict[str, object]:
         """Walk every Paperless page and return the full filtered list.
@@ -172,15 +198,7 @@ def list_documents(
             ] if isinstance(enriched_results, list) else []
             if missing_correspondent_only:
                 batch_results = [row for row in batch_results if row.get("correspondent") is None]
-            matching = [
-                row
-                for row in batch_results
-                if (
-                    normalized_review_status == "all"
-                    or row.get("review_status") == normalized_review_status
-                )
-                and (not issue_date_is_import_date or _issue_date_is_import_date(row))
-            ]
+            matching = [row for row in batch_results if _matches(row)]
             batch_count = len(matching)
             full_results.extend(matching)
             filtered_total += batch_count
@@ -190,7 +208,7 @@ def list_documents(
         return {"count": filtered_total, "results": full_results}
 
     def _build_payload() -> dict[str, object]:
-        if normalized_review_status != "all" or issue_date_is_import_date:
+        if needs_local_filter:
             full = get_cached_documents_page(
                 cache_key=_documents_list_cache_key(
                     page=0,
@@ -205,6 +223,8 @@ def list_documents(
                     include_summary_preview=include_summary_preview,
                     review_status=normalized_review_status,
                     issue_date_is_import_date=issue_date_is_import_date,
+                    analysis_status=analysis_status,
+                    model=model_needle,
                 ),
                 build_payload=_build_review_full,
             )
@@ -245,7 +265,7 @@ def list_documents(
             page_size=page_size,
         )
 
-    if not include_derived and normalized_review_status == "all" and not issue_date_is_import_date:
+    if not include_derived and not needs_local_filter:
         return _build_payload()
 
     return get_cached_documents_page(
@@ -262,6 +282,8 @@ def list_documents(
             include_summary_preview=include_summary_preview,
             review_status=normalized_review_status,
             issue_date_is_import_date=issue_date_is_import_date,
+            analysis_status=analysis_status,
+            model=model_needle,
         ),
         build_payload=_build_payload,
     )

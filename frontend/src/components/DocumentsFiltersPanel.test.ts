@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import DocumentsFiltersPanel from './DocumentsFiltersPanel.vue'
 
@@ -86,6 +86,56 @@ describe('DocumentsFiltersPanel presets', () => {
   it('shows no counters while the summary is not available', () => {
     const wrapper = mount(DocumentsFiltersPanel, { props: baseProps })
     expect(wrapper.find('[data-testid^="preset-count-"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('DocumentsFiltersPanel search', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  const mountSearch = () => {
+    const wrapper = mount(DocumentsFiltersPanel, { props: baseProps })
+    const input = wrapper.get<HTMLInputElement>('input[type="text"]')
+    // setValue() would also fire "change", which browsers only do on Enter or blur.
+    const type = async (text: string) => {
+      input.element.value = text
+      await input.trigger('input')
+    }
+    return { wrapper, input, type }
+  }
+
+  it('searches once after typing, not for every character', async () => {
+    const { wrapper, input, type } = mountSearch()
+    for (const text of ['i', 'in', 'inv']) {
+      await type(text)
+      vi.advanceTimersByTime(100)
+    }
+    expect(input.element.value).toBe('inv')
+    vi.advanceTimersByTime(300)
+    expect(wrapper.emitted('update:searchQuery')).toEqual([['inv']])
+    wrapper.unmount()
+  })
+
+  it('searches immediately on Enter or when the field is cleared', async () => {
+    const { wrapper, input, type } = mountSearch()
+    await type('inv')
+    await input.trigger('change')
+    expect(wrapper.emitted('update:searchQuery')).toEqual([['inv']])
+    await wrapper.setProps({ searchQuery: 'inv' })
+    await type('')
+    expect(wrapper.emitted('update:searchQuery')).toEqual([['inv'], ['']])
+    wrapper.unmount()
+  })
+
+  it('shows a value that was changed elsewhere and drops the pending input', async () => {
+    const { wrapper, input, type } = mountSearch()
+    await wrapper.setProps({ searchQuery: 'old' })
+    await type('older')
+    await wrapper.setProps({ searchQuery: '' })
+    vi.advanceTimersByTime(1000)
+    expect(input.element.value).toBe('')
+    expect(wrapper.emitted('update:searchQuery')).toBeUndefined()
     wrapper.unmount()
   })
 })

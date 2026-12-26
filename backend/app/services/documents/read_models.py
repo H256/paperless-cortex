@@ -127,11 +127,19 @@ def _active_document_filter() -> Any:
     )
 
 
+def _local_issue_date() -> Any:
+    """Issue day as shown in the list: the local date, else Paperless' created date."""
+    return func.substr(
+        func.coalesce(func.nullif(Document.document_date, ""), Document.created), 1, 10
+    )
+
+
 def _order_by_for_local_list(ordering: str | None) -> Any:
     """Map a Paperless-style ordering spec onto the local Document columns."""
     field = (ordering or "").lstrip("-")
     desc = (ordering or "").startswith("-")
     column: Any = {
+        "date": _local_issue_date(),
         "id": Document.id,
         "title": Document.title,
         "created": Document.created,
@@ -148,6 +156,10 @@ def _list_no_correspondent_from_local(
     page: int,
     page_size: int,
     ordering: str | None,
+    tags__id: int | None = None,
+    document_date__gte: str | None = None,
+    document_date__lte: str | None = None,
+    q: str | None = None,
 ) -> dict[str, object]:
     """Serve the no-correspondent list from the local mirror.
 
@@ -173,9 +185,26 @@ def _list_no_correspondent_from_local(
         )
         .filter(Document.correspondent_id.is_(None), _active_document_filter())
     )
+    if tags__id is not None:
+        base = base.filter(Document.tags.any(Tag.id == tags__id))
+    if document_date__gte:
+        base = base.filter(_local_issue_date() >= document_date__gte)
+    if document_date__lte:
+        base = base.filter(_local_issue_date() <= document_date__lte)
+    needle = (q or "").strip()
+    searched_id = paperless.parse_document_id_query(needle)
+    if searched_id is not None:
+        base = base.filter(Document.id == searched_id)
+    elif needle:
+        base = base.filter(
+            or_(
+                Document.title.icontains(needle, autoescape=True),
+                Document.content.icontains(needle, autoescape=True),
+            )
+        )
     total = base.count()
     rows = (
-        base.order_by(_order_by_for_local_list(ordering))
+        base.order_by(_order_by_for_local_list(ordering), Document.id.desc())
         .offset((normalized_page - 1) * normalized_size)
         .limit(normalized_size)
         .all()
@@ -223,7 +252,14 @@ def list_documents_from_paperless(
         and db is not None
     ):
         return _list_no_correspondent_from_local(
-            db, page=page, page_size=page_size, ordering=ordering
+            db,
+            page=page,
+            page_size=page_size,
+            ordering=ordering,
+            tags__id=tags__id,
+            document_date__gte=document_date__gte,
+            document_date__lte=document_date__lte,
+            q=q,
         )
 
     if review_status == "all" and not missing_correspondent_only:
