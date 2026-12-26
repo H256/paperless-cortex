@@ -7,8 +7,11 @@
 import type { ChatCitation } from './chatCitation';
 
 export interface ChatFollowupsRequest {
+  /** @maxLength 4000 */
   question: string;
+  /** @maxLength 20000 */
   answer: string;
+  /** @maxItems 100 */
   citations?: ChatCitation[];
   doc_id?: number | null;
   relationship_mode?: string | null;

@@ -8,6 +8,7 @@
 export interface EvidenceCitationRequest {
   doc_id: number;
   page: number;
+  /** @maxLength 20000 */
   snippet: string;
   source?: string | null;
   bbox?: unknown | null;

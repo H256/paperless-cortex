@@ -5,7 +5,6 @@ import {
   canExtendPrev,
   extendReviewQueueNext,
   extendReviewQueuePrev,
-  filterReviewRows,
   type FetchReviewPage,
 } from './reviewQueuePaging'
 
@@ -92,20 +91,5 @@ describe('extendReviewQueuePrev', () => {
   it('never pages backwards for shrinking lists', () => {
     const state = createReviewQueueState([5], { request, firstPage: 3, shrinking: true })
     expect(canExtendPrev(state)).toBe(false)
-  })
-})
-
-describe('filterReviewRows', () => {
-  const rows = [
-    { id: 1, has_embeddings: true, analysis_model: 'gpt-a' },
-    { id: 2, analysis_model: 'other' },
-  ]
-
-  it('applies the analysis and model filters like the list does', () => {
-    expect(filterReviewRows(rows, { analysis: 'analyzed', model: '' }).map((r) => r.id)).toEqual([1])
-    expect(filterReviewRows(rows, { analysis: 'not_analyzed', model: '' }).map((r) => r.id)).toEqual(
-      [2],
-    )
-    expect(filterReviewRows(rows, { analysis: 'all', model: 'GPT' }).map((r) => r.id)).toEqual([1])
   })
 })

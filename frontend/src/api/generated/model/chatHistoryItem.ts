@@ -6,6 +6,8 @@
  */
 
 export interface ChatHistoryItem {
+  /** @maxLength 20000 */
   question: string;
+  /** @maxLength 20000 */
   answer: string;
 }
