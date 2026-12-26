@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, extractDetail, extractErrorCode, requestJson } from './http'
+import { ApiError, extractDetail, extractErrorCode, requestJson, UNREADABLE_RESPONSE } from './http'
+import { unwrap } from '../api/orval'
 
 const jsonResponse = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -143,5 +145,17 @@ describe('requestJson', () => {
     vi.stubGlobal('fetch', fetchMock)
     await expect(requestJson('/api/x', { retry: 2 })).rejects.toMatchObject({ status: 503 })
     expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('names a proxy error page instead of a JSON parse error', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>Bad Gateway</html>', { status: 502 })))
+    await expect(requestJson('/api/x')).rejects.toMatchObject({
+      status: 502,
+      message: 'Request failed (502)',
+    })
+    await expect(unwrap(Promise.resolve().then(() => JSON.parse('<html>')))).rejects.toMatchObject({
+      name: 'ApiError',
+      message: UNREADABLE_RESPONSE,
+    })
   })
 })
