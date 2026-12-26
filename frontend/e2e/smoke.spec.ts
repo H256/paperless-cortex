@@ -136,3 +136,24 @@ test('API-level errors are surfaced, not silent', async ({ page }) => {
   )
   expect(status).toBe(500)
 })
+
+test('a long title without spaces does not widen the page', async ({ page }) => {
+  const title = 'Scan_2026_08_14_Jahresabrechnung_Strom_Gas_Wasser_Abwasser_Musterstadt_final_v2_'.repeat(2)
+  await json(page, /\/api\/documents\/(\?.*)?$/, 200, {
+    count: 1,
+    next: null,
+    previous: null,
+    results: [{ id: 1, title, correspondent_name: 'Stadtwerke Musterstadt', document_date: '2026-08-14', tags: [] }],
+  })
+  await stubTags(page)
+  await stubCorrespondents(page)
+  for (const [width, view] of [[1280, 'table'], [768, 'table'], [375, 'cards']] as const) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(`/documents?view=${view}`)
+    await expect(page.getByRole('link', { name: title })).toBeVisible()
+    const excess = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(excess, `${width}px`).toBeLessThanOrEqual(0)
+  }
+})

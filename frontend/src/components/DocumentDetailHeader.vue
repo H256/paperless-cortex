@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <h2 class="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+    <div class="min-w-0 max-w-full">
+      <h2 class="[overflow-wrap:anywhere] text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
         {{ title || `Document ${docId}` }}
       </h2>
       <p class="text-sm text-slate-500 dark:text-slate-400">{{ headerMetaLine }}</p>

@@ -5,9 +5,9 @@
     <div class="space-y-3">
       <div class="flex flex-wrap items-end gap-3">
         <div class="flex-1 min-w-[260px]">
-        <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Question</label>
+        <label for="document-chat-section-question" class="text-xs font-medium text-slate-600 dark:text-slate-300">Question</label>
         <div class="mt-1 flex items-center gap-2">
-          <input
+          <input id="document-chat-section-question"
             ref="questionInputRef"
             v-model="question"
             class="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -39,10 +39,10 @@
         </summary>
         <div class="mt-3 grid gap-3 md:grid-cols-4">
           <div class="flex flex-col gap-1">
-            <label class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
+            <label for="document-chat-section-sources-to-retrieve" class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
               >Sources to retrieve</label
             >
-            <select
+            <select id="document-chat-section-sources-to-retrieve"
               v-model.number="topK"
               class="h-9 min-w-[84px] rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             >
@@ -52,10 +52,10 @@
             </select>
           </div>
           <div class="flex flex-col gap-1">
-            <label class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
+            <label for="document-chat-section-source" class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
               >Source</label
             >
-            <select
+            <select id="document-chat-section-source"
               v-model="source"
               :disabled="onlyVision"
               class="h-9 min-w-[160px] rounded-lg border border-slate-200 bg-white px-2 text-sm disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
@@ -67,16 +67,16 @@
             </select>
           </div>
           <div class="flex flex-col gap-1">
-            <label class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
+            <label for="document-chat-section-min-quality" class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
               >Min quality: {{ minQuality }}</label
             >
-            <input type="range" min="0" max="100" v-model.number="minQuality" class="h-9 w-full" />
+            <input id="document-chat-section-min-quality" type="range" min="0" max="100" v-model.number="minQuality" class="h-9 w-full" />
           </div>
           <div class="flex flex-col gap-1">
-            <label class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
+            <label for="document-chat-section-relationship" class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
               >Relationship</label
             >
-            <select
+            <select id="document-chat-section-relationship"
               v-model="relationshipMode"
               class="h-9 min-w-[140px] rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             >
@@ -146,17 +146,17 @@
         class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
         <div
-          class="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+          class="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
         >
           <span>Question</span>
-          <span class="text-xs font-normal text-slate-400 dark:text-slate-500">
+          <span class="text-xs font-normal text-slate-500 dark:text-slate-400">
             {{ formatAge(message.createdAt) }}
           </span>
         </div>
         <div class="mt-2 text-sm text-slate-900 dark:text-slate-100">{{ message.question }}</div>
 
         <div
-          class="mt-4 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+          class="mt-4 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
         >
           <span>Answer</span>
           <span
@@ -191,7 +191,7 @@
         <div
           class="mt-4 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300"
         >
-          <div class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             Follow-up questions
           </div>
           <div v-if="message.followupsLoading" class="mt-2 inline-flex items-center gap-2 text-xs">
@@ -222,7 +222,7 @@
         </div>
 
         <div class="mt-4 flex flex-wrap items-center gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
             >Sources</span
           >
           <span v-if="!message.citations || message.citations.length === 0" class="text-xs text-slate-500 dark:text-slate-400"

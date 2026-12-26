@@ -3,7 +3,7 @@
     class="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
   >
     <div class="flex items-center justify-between gap-3">
-      <div class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+      <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
         Filters
       </div>
       <button
@@ -35,13 +35,13 @@
             :data-testid="`preset-count-${preset.key}`"
             >{{ preset.count }}</span
           >
-          <span class="text-xs opacity-70">{{ preset.shortcut }}</span>
+          <span class="text-xs font-normal">{{ preset.shortcut }}</span>
         </button>
       </div>
     </div>
     <div class="mt-3 grid gap-4 md:grid-cols-3 lg:grid-cols-6">
       <div>
-        <label class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <label for="documents-filters-panel-quick-search" class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
           Quick search
           <span
             class="rounded border border-slate-200 px-1.5 py-0.5 text-xs font-bold text-slate-500 dark:border-slate-700 dark:text-slate-400"
@@ -50,7 +50,7 @@
           </span>
         </label>
         <div class="relative mt-1">
-          <input
+          <input id="documents-filters-panel-quick-search"
             ref="searchInputRef"
             v-model="searchQueryModel"
             @change="searchQueryNow"
@@ -61,7 +61,7 @@
           <button
             v-if="searchQueryModel.trim()"
             type="button"
-            class="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            class="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             @click="searchQueryModel = ''"
             title="Clear search"
           >
@@ -70,8 +70,8 @@
         </div>
       </div>
       <div>
-        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Sort</label>
-        <select
+        <label for="documents-filters-panel-sort" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Sort</label>
+        <select id="documents-filters-panel-sort"
           v-model="orderingModel"
           class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
@@ -82,8 +82,8 @@
         </select>
       </div>
       <div>
-        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Correspondent</label>
-        <select
+        <label for="documents-filters-panel-correspondent" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Correspondent</label>
+        <select id="documents-filters-panel-correspondent"
           v-model="selectedCorrespondentModel"
           class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
@@ -99,8 +99,8 @@
         </select>
       </div>
       <div>
-        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Tag</label>
-        <select
+        <label for="documents-filters-panel-tag" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Tag</label>
+        <select id="documents-filters-panel-tag"
           v-model="selectedTagModel"
           class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
@@ -111,8 +111,8 @@
         </select>
       </div>
       <div>
-        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Analysis</label>
-        <select
+        <label for="documents-filters-panel-analysis" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Analysis</label>
+        <select id="documents-filters-panel-analysis"
           v-model="analysisFilterModel"
           class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
@@ -122,8 +122,8 @@
         </select>
       </div>
       <div>
-        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Review</label>
-        <select
+        <label for="documents-filters-panel-review" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Review</label>
+        <select id="documents-filters-panel-review"
           v-model="selectedReviewStatusModel"
           class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
@@ -139,24 +139,24 @@
       class="mt-3 grid gap-4 rounded-lg border border-slate-200 bg-slate-50 p-3 md:grid-cols-2 lg:grid-cols-4 dark:border-slate-700 dark:bg-slate-800/40"
     >
       <div>
-        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">From</label>
-        <input
+        <label for="documents-filters-panel-from" class="text-xs font-semibold text-slate-500 dark:text-slate-400">From</label>
+        <input id="documents-filters-panel-from"
           type="date"
           v-model="dateFromModel"
           class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         />
       </div>
       <div>
-        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">To</label>
-        <input
+        <label for="documents-filters-panel-to" class="text-xs font-semibold text-slate-500 dark:text-slate-400">To</label>
+        <input id="documents-filters-panel-to"
           type="date"
           v-model="dateToModel"
           class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         />
       </div>
       <div>
-        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Model</label>
-        <input
+        <label for="documents-filters-panel-model" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Model</label>
+        <input id="documents-filters-panel-model"
           v-model="modelFilterModel"
           @change="modelFilterNow"
           type="text"
@@ -165,8 +165,8 @@
         />
       </div>
       <div>
-        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Page size</label>
-        <select
+        <label for="documents-filters-panel-page-size" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Page size</label>
+        <select id="documents-filters-panel-page-size"
           v-model.number="pageSizeModel"
           class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >

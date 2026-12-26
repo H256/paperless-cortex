@@ -20,6 +20,7 @@
         <input
           class="h-8 w-16 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           type="number"
+          aria-label="Page"
           min="1"
           :max="pageCount || undefined"
           v-model.number="pageInput"

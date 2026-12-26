@@ -3,7 +3,7 @@
     class="sticky top-16 z-20 mt-4 rounded-lg border border-slate-200 bg-white/95 p-2 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
   >
     <div class="flex items-center justify-between gap-2">
-      <span class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+      <span class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
         Actions & View
       </span>
       <button
@@ -42,7 +42,7 @@
         Continue processing
       </button>
       <div class="ml-auto flex items-center gap-2">
-        <span class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+        <span class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           View
         </span>
         <button

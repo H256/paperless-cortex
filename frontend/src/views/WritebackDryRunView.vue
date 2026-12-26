@@ -150,7 +150,7 @@
               <div class="mt-2 text-xs text-slate-500 dark:text-slate-400">New</div>
               <div
                 class="whitespace-pre-wrap"
-                :class="row.changed ? 'font-semibold text-amber-800 dark:text-amber-200' : 'text-slate-400 dark:text-slate-500'"
+                :class="row.changed ? 'font-semibold text-amber-800 dark:text-amber-200' : 'text-slate-500 dark:text-slate-400'"
               >
                 {{ displayValue(row.field, row.proposed, row.changed, 'proposed') }}
               </div>
@@ -175,7 +175,7 @@
                 <tr v-for="row in rowsFor(item)" :key="row.field" :class="row.changed ? 'bg-amber-50/70 dark:bg-amber-900/10' : ''">
                   <td class="px-2 py-1 font-semibold text-slate-700 dark:text-slate-300">{{ fieldLabel(row.field) }}</td>
                   <td class="px-2 py-1 text-slate-700 dark:text-slate-200 whitespace-pre-wrap">{{ displayValue(row.field, row.original, row.changed, 'original') }}</td>
-                  <td class="px-2 py-1 whitespace-pre-wrap" :class="row.changed ? 'font-semibold text-amber-800 dark:text-amber-200' : 'text-slate-400 dark:text-slate-500'">
+                  <td class="px-2 py-1 whitespace-pre-wrap" :class="row.changed ? 'font-semibold text-amber-800 dark:text-amber-200' : 'text-slate-500 dark:text-slate-400'">
                     {{ displayValue(row.field, row.proposed, row.changed, 'proposed') }}
                   </td>
                 </tr>

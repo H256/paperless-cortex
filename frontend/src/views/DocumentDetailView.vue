@@ -27,7 +27,7 @@
     />
 
     <div v-if="showLoading" class="mt-6 space-y-4" data-testid="detail-skeleton" aria-busy="true">
-      <div class="text-sm text-slate-500">Loading…</div>
+      <div class="text-sm text-slate-500 dark:text-slate-400">Loading…</div>
       <div class="h-10 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"></div>
       <div class="grid gap-4 xl:grid-cols-2">
         <div class="h-64 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"></div>
@@ -560,11 +560,11 @@ const rows = computed(() => {
 })
 
 const headerMetaLine = computed(() => {
-  const syncAt = formatDateTime(document.value?.modified)
+  const modifiedAt = formatDateTime(document.value?.modified)
   const reviewStatus = toTitle(document.value?.review_status || '')
   const reviewedAt = formatDateTime(document.value?.reviewed_at)
   const reviewPart = reviewedAt ? `${reviewStatus} (${reviewedAt})` : reviewStatus
-  return `Document ID: ${docId.value}, Synced at: ${syncAt || '-'}, ${reviewPart || 'Unknown'}`
+  return `Document ID: ${docId.value}, Modified: ${modifiedAt || '-'}, ${reviewPart || 'Unknown'}`
 })
 
 const { position, hasQueue, hasNext, hasPrev, autoAdvance, goPrev, goNext, advanceAfterReview } =

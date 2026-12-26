@@ -3,7 +3,7 @@
     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h2 class="text-2xl font-semibold tracking-tight">Continue Processing</h2>
-        <p class="text-sm text-slate-500">
+        <p class="text-sm text-slate-500 dark:text-slate-400">
           Review missing work, adjust strategy, and enqueue processing.
         </p>
       </div>

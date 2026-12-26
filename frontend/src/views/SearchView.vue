@@ -11,13 +11,13 @@
       class="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
       <div class="flex flex-wrap items-end gap-4">
-        <div class="flex-1 min-w-[260px]">
-          <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Query</label>
-          <div class="mt-1 flex items-center gap-2">
-            <input
+        <div class="w-full">
+          <label for="search-view-query" class="text-xs font-medium text-slate-600 dark:text-slate-300">Query</label>
+          <div class="mt-1 flex flex-wrap items-center gap-2">
+            <input id="search-view-query"
               ref="queryInputRef"
               v-model="query"
-              class="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              class="h-10 min-w-[12rem] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               type="text"
               placeholder="Search your documents…"
               @keyup.enter="runSearchAction"
@@ -46,10 +46,10 @@
           </div>
         </div>
         <div class="flex flex-col gap-1">
-          <label class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
+          <label for="search-view-results" class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
             >Results</label
           >
-          <select
+          <select id="search-view-results"
             v-model.number="topK"
             class="h-10 min-w-[84px] rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
@@ -59,10 +59,10 @@
           </select>
         </div>
         <div class="flex flex-col gap-1">
-          <label class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
+          <label for="search-view-source" class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
             >Source</label
           >
-          <select
+          <select id="search-view-source"
             v-model="source"
             class="h-10 min-w-[160px] rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
@@ -73,10 +73,10 @@
           </select>
         </div>
         <div class="flex flex-col gap-1">
-          <label class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
+          <label for="search-view-min-quality" class="text-xs font-medium text-slate-600 whitespace-nowrap dark:text-slate-300"
             >Min quality: {{ minQuality }}</label
           >
-          <input
+          <input id="search-view-min-quality"
             type="range"
             min="0"
             max="100"

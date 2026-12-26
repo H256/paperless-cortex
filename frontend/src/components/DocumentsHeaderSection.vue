@@ -3,7 +3,7 @@
     <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
       <div>
         <h2 class="text-2xl font-semibold tracking-tight">Documents</h2>
-        <p class="text-sm text-slate-500">
+        <p class="text-sm text-slate-500 dark:text-slate-400">
           Manage ingestion, embedding, and review analysis status.
         </p>
         <p
