@@ -10,6 +10,14 @@ All granular implementation slices and refactors are tracked here.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
 
+## 2026-12-26 (branch: fix/search-source-filter)
+
+### Fix: source filter in search and chat, lighter overview queries (issue #482, #483)
+- [`embedding_operations.py`](backend/app/services/documents/embedding_operations.py), [`chat.py`](backend/app/services/ai/chat.py): the source is a filter condition of the vector search. Before, hits of the wrong source were dropped from the nearest N, which could leave nothing.
+- Reranking keeps words with umlauts whole.
+- Duplicates, similar documents, similar metadata and search no longer load the OCR text (`load_only`). One document missing in Paperless no longer discards the remote data of all similar documents.
+- Tests: `test_metadata_queries.py`.
+
 ## 2026-12-19 (branch: fix/page-notes-skipped-complete)
 
 ### Fix: page notes with an empty page no longer re-queue forever (doc 2299 stuck at 17/18)
