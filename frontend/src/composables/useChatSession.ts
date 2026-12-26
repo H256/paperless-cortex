@@ -99,6 +99,8 @@ const buildHistory = (
 ): Array<{ question: string; answer: string }> => {
   if (!useHistory) return []
   return messages
+    // Stopped or failed questions have no answer and would only confuse the model.
+    .filter((msg) => msg.answer.trim())
     .slice(0, clampHistoryTurns(historyTurns))
     .map((msg) => ({ question: msg.question, answer: msg.answer }))
     .reverse()
@@ -136,6 +138,12 @@ export const useChatSession = (options: UseChatSessionOptions = {}) => {
   const messages = ref<ChatMessage[]>(initialState.messages)
   const conversationId = ref(initialState.conversationId)
   const activeAbort = ref<AbortController | null>(null)
+
+  // Returns the reactive entry: changes to the plain object would not be rendered.
+  const addMessage = (message: ChatMessage): ChatMessage => {
+    messages.value.unshift(message)
+    return messages.value[0]!
+  }
 
   const persist = () => {
     if (!persistEnabled) return
@@ -182,8 +190,7 @@ export const useChatSession = (options: UseChatSessionOptions = {}) => {
       const resolvedSource = onlyVision.value ? 'vision_ocr' : source.value || undefined
 
       if (streaming.value) {
-        const message = createMessage(trimmedQuestion, conversationId.value)
-        messages.value.unshift(message)
+        const message = addMessage(createMessage(trimmedQuestion, conversationId.value))
         persist()
 
         const controller = new AbortController()
@@ -223,6 +230,9 @@ export const useChatSession = (options: UseChatSessionOptions = {}) => {
           },
           (streamErr) => {
             error.value = streamErr
+            // Text that arrived before the failure stays visible, marked as incomplete.
+            message.truncated = Boolean(message.answer)
+            persist()
           },
           controller.signal,
         )
@@ -240,10 +250,11 @@ export const useChatSession = (options: UseChatSessionOptions = {}) => {
           }),
         )
         conversationId.value = data.conversation_id || conversationId.value
-        const message = createMessage(data.question, conversationId.value)
-        message.answer = data.answer
-        message.citations = data.citations ?? []
-        messages.value.unshift(message)
+        const message = addMessage({
+          ...createMessage(data.question, conversationId.value),
+          answer: data.answer,
+          citations: data.citations ?? [],
+        })
         persist()
         void fetchFollowupsForMessage(message, {
           question: message.question,
