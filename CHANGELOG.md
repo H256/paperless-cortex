@@ -10,6 +10,13 @@ All granular implementation slices and refactors are tracked here.
 - On Forgejo, pushes run only for `master` and pull requests, and a new push replaces the previous run (two runners serve all repositories). Not covered there: Docker image build and the backend-connected E2E smoke test.
 - Fixed the existing findings of ruff (2), mypy (10) and oxlint (1).
 
+## 2026-12-26 (branch: fix/startup-and-compression)
+
+### Fix: API answers right after start, responses are compressed (issue #485)
+- [`main.py`](backend/app/main.py): the startup sync of tags and correspondents runs in a background thread. Before, UI and health check waited until every Paperless timeout had passed.
+- JSON and frontend files are sent with gzip. PDFs and event streams (status, chat) are not touched.
+- Tests: `test_startup_and_compression.py`.
+
 ## 2026-12-26 (branch: fix/sync-watermark-and-deleted)
 
 ### Fix: document sync no longer misses changes or re-checks deleted documents (issue #484)
