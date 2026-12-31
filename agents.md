@@ -20,7 +20,8 @@ Build a robust, safe Paperless intelligence layer:
 - Continue-processing and triage UX with URL-synced filters
 
 ## Current branch
-- Active branch: `develop`
+- Trunk: `master`. The `develop` branch was pruned as stale on 2026-12-31 (0 ahead / 158 behind `master`).
+- Per-issue work happens on `agent/<issue-number>-<slug>` branches and reaches `master` via PR.
 
 ## Current focus (short-term)
 1. UX/mobile polish pass for document operations and continue-processing ergonomics.
