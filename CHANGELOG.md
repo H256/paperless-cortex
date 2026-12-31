@@ -3,6 +3,13 @@
 All granular implementation slices and refactors are tracked here.
 `agents.md` keeps only high-level project state.
 
+## 2026-12-31 (branch: agent/512-agents-md-active-branch)
+
+### Docs: `agents.md` "Current branch" no longer claims `develop` (issue #512)
+- Housekeeping follow-up from pl#511: `develop` was pruned as a stale snapshot on 2026-12-31 (0 ahead / 158 behind `master`), but `agents.md` line 23 still said `Active branch: develop`.
+- [`agents.md`](agents.md): the section now states the real working model — `master` is the trunk, per-issue work happens on `agent/<issue-number>-<slug>` branches merged via PR. Consistent with the working agreements below (no commits on `master`).
+- Pure docs change, no code/test impact. Commit `103d42a`.
+
 ## 2026-12-26 (branch: agent/release-0.9.5)
 
 ### Release 0.9.5
